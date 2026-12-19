@@ -632,13 +632,14 @@
   <div id="drag-ghost"></div>
 
   <!-- MODAL MINI-GAMES (Memory Match & Kolam Pancing) -->
-  <div id="modal-minigames" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4">
-    <div class="bg-[#fdfaf2] w-full max-w-md max-h-[94vh] rounded-3xl shadow-2xl border-4 border-emerald-700/30 flex flex-col overflow-hidden">
+  <div id="modal-minigames" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-2 sm:p-4 overflow-y-auto">
+    <div class="bg-[#fdfaf2] w-full max-w-md max-h-[92dvh] rounded-3xl shadow-2xl border-4 border-emerald-700/30 flex flex-col overflow-hidden my-auto">
 
-      <div class="bg-gradient-to-r from-emerald-700 to-teal-700 p-3 text-white">
+      <div class="bg-gradient-to-r from-emerald-700 to-teal-700 p-3 text-white shrink-0">
         <div class="flex items-center justify-between mb-2.5">
           <h2 class="text-base font-black">🎮 Arena Santai Kebun</h2>
           <button data-close="modal-minigames" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold">✕</button>
+        </div>
         <div class="grid grid-cols-3 gap-1.5 bg-black/20 p-1 rounded-2xl">
           <button id="tab-memory" class="py-1.5 rounded-xl text-xs font-bold bg-white text-emerald-800 shadow">🃏 Memory</button>
           <button id="tab-pond" class="py-1.5 rounded-xl text-xs font-bold text-white/90 hover:bg-white/10">🎣 Kolam</button>
@@ -646,7 +647,7 @@
         </div>
       </div>
 
-      <div class="p-3 overflow-y-auto flex-1">
+      <div class="p-3 overflow-y-auto overscroll-contain touch-pan-y flex-1 min-h-0">
         <!-- PANEL 1: MEMORY MATCH -->
         <section id="panel-memory" class="flex flex-col gap-3">
           <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-2xl px-3 py-2 text-xs">
@@ -718,19 +719,6 @@
               <span id="collection-count" class="text-emerald-700">0/15</span>
             </div>
             <div id="pond-collection-grid" class="grid grid-cols-5 gap-1.5"></div>
-          </div>
-
-          <div class="bg-white border border-stone-200 rounded-2xl p-2.5 flex flex-col gap-2">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-bold text-stone-700">Kondisi Ikan di Kolam</span>
-              <span id="pond-hunger-text" class="font-bold text-emerald-600">100% (Kenyang)</span>
-            </div>
-            <div class="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden">
-              <div id="pond-hunger-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width:100%;"></div>
-            </div>
-            <button id="btn-pond-feed" class="w-full bg-gradient-to-b from-emerald-500 to-teal-600 text-white text-xs font-bold py-2 rounded-xl shadow active:scale-95 transition">
-              🍞 Beri Makan Ikan (-10⚡ -30🪙)
-            </button>
           </div>
         </section>
 
@@ -1073,6 +1061,7 @@
     let audioCtx = null;
     let bgmTimer = null;
     let bgmStep = 0;
+    let activeBgmMode = 'stage'; // 'stage' | 'memory' | 'pond' | 'aquarium'
 
     // Fishing phase variables (non-persistent)
     let fishingPhase = 'idle';
@@ -1087,6 +1076,34 @@
       4: { tempo: 380, wave: 'sine', vol: 0.032, notes: [392.0, 440.0, 493.9, 587.3, 523.3, 493.9, 440.0, 392.0] },
       5: { tempo: 580, wave: 'sine', vol: 0.025, notes: [523.3, 659.3, 587.3, 493.9, 523.3, 392.0, 440.0, 493.9] },
       6: { tempo: 500, wave: 'triangle', vol: 0.025, notes: [246.9, 293.7, 370.0, 493.9, 440.0, 370.0, 329.6, 293.7] },
+    };
+
+    // Soundtrack tematik khusus tiap mini-game
+    const MINIGAME_BGM = {
+      memory: {
+        // Ceria & playful (arpeggio kartu santai)
+        tempo: 300,
+        wave: 'triangle',
+        vol: 0.034,
+        notes: [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.0, 698.46],
+        bass: [130.81, 130.81, 146.83, 146.83]
+      },
+      pond: {
+        // Tenang & beriak (suasana tepi kolam/laut)
+        tempo: 520,
+        wave: 'sine',
+        vol: 0.032,
+        notes: [329.63, 392.0, 493.88, 392.0, 349.23, 440.0, 523.25, 440.0],
+        bass: [110.0, 110.0, 98.0, 98.0]
+      },
+      aquarium: {
+        // Mengalun & berkilau (ambient bawah air)
+        tempo: 640,
+        wave: 'sine',
+        vol: 0.028,
+        notes: [587.33, 783.99, 987.77, 783.99, 659.25, 880.0, 1046.5, 880.0],
+        bass: [146.83, 146.83, 164.81, 164.81]
+      }
     };
 
     function ensureAudioCtx() {
@@ -1107,28 +1124,51 @@
       }
     }
 
-    function startBgm() {
+    function startBgm(mode = activeBgmMode) {
+      activeBgmMode = mode;
       stopBgm();
       if (!state?.soundOn) return;
-      const track = STAGE_BGM[state?.areaUnlocked ?? 0] || STAGE_BGM[0];
+
+      const isMini = mode === 'memory' || mode === 'pond' || mode === 'aquarium';
+      const track = isMini
+        ? MINIGAME_BGM[mode]
+        : (STAGE_BGM[state?.areaUnlocked ?? 0] || STAGE_BGM[0]);
+
       bgmStep = 0;
       bgmTimer = setInterval(() => {
         if (!state?.soundOn || !audioCtx || audioCtx.state !== 'running') return;
         try {
           const now = audioCtx.currentTime;
           const freq = track.notes[bgmStep % track.notes.length];
-          bgmStep += 1;
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
           osc.type = track.wave;
           osc.frequency.setValueAtTime(freq, now);
           gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.linearRampToValueAtTime(track.vol, now + 0.04);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + track.tempo / 1000 * 0.92);
+          gain.gain.linearRampToValueAtTime(track.vol, now + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + (track.tempo / 1000) * 0.92);
           osc.connect(gain);
           gain.connect(audioCtx.destination);
           osc.start(now);
           osc.stop(now + track.tempo / 1000);
+
+          // Lapisan bass lembut khusus soundtrack mini-game
+          if (isMini && track.bass && bgmStep % 2 === 0) {
+            const bFreq = track.bass[Math.floor(bgmStep / 2) % track.bass.length];
+            const bOsc = audioCtx.createOscillator();
+            const bGain = audioCtx.createGain();
+            bOsc.type = 'sine';
+            bOsc.frequency.setValueAtTime(bFreq, now);
+            bGain.gain.setValueAtTime(0.0001, now);
+            bGain.gain.linearRampToValueAtTime(track.vol * 0.55, now + 0.08);
+            bGain.gain.exponentialRampToValueAtTime(0.0001, now + (track.tempo * 2 / 1000) * 0.9);
+            bOsc.connect(bGain);
+            bGain.connect(audioCtx.destination);
+            bOsc.start(now);
+            bOsc.stop(now + (track.tempo * 2 / 1000));
+          }
+
+          bgmStep += 1;
         } catch (e) {}
       }, track.tempo);
     }
@@ -1742,6 +1782,8 @@
             : 'py-1.5 rounded-xl text-xs font-bold text-white/90 hover:bg-white/10';
         }
       });
+      ensureAudioCtx();
+      startBgm(tab);
       if (tab === 'pond') renderPond();
       if (tab === 'aquarium') renderAquarium();
     }
@@ -2022,16 +2064,12 @@
 
     function updatePondHungerUI() {
       const hunger = getPondHunger();
-      const bar = document.getElementById('pond-hunger-bar');
-      const txt = document.getElementById('pond-hunger-text');
       const aqBar = document.getElementById('aq-hunger-bar');
       const aqTxt = document.getElementById('aq-hunger-text');
       const cls = `h-full transition-all duration-300 ${hunger > 60 ? 'bg-emerald-500' : hunger > 25 ? 'bg-amber-500' : 'bg-rose-600'}`;
       const txtCls = `font-bold ${hunger > 60 ? 'text-emerald-600' : hunger > 25 ? 'text-amber-600' : 'text-rose-600'}`;
       const label = hunger > 60 ? `${hunger}% (Kenyang)` : hunger > 25 ? `${hunger}% (Lapar)` : `${hunger}% (Kritis!)`;
 
-      if (bar) { bar.style.width = hunger + '%'; bar.className = cls; }
-      if (txt) { txt.textContent = label; txt.className = txtCls; }
       if (aqBar) { aqBar.style.width = hunger + '%'; aqBar.className = cls; }
       if (aqTxt) { aqTxt.textContent = label; aqTxt.className = txtCls; }
     }
@@ -2039,7 +2077,6 @@
     function renderPond() {
       checkPondStarvation();
       renderBubbles();
-      updatePondHungerUI();
 
       const isFresh = state.habitat === 'fresh';
       const pondBox = document.getElementById('pond-box');
@@ -2354,6 +2391,9 @@
     function closeModal(id) {
       const el = document.getElementById(id);
       if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+      if (id === 'modal-minigames') {
+        startBgm('stage');
+      }
     }
     document.querySelectorAll('[data-close]').forEach(btn => {
       btn.addEventListener('click', () => closeModal(btn.dataset.close));
@@ -2388,6 +2428,8 @@
       renderPond();
       renderAquarium();
       openModal('modal-minigames');
+      ensureAudioCtx();
+      startBgm('memory');
     });
     document.getElementById('tab-memory').addEventListener('click', () => switchMiniTab('memory'));
     document.getElementById('tab-pond').addEventListener('click', () => switchMiniTab('pond'));
@@ -2396,7 +2438,6 @@
     document.getElementById('btn-habitat-fresh').addEventListener('click', () => { state.habitat = 'fresh'; resetFishingUI('Kolam Air Tawar siap!'); renderPond(); saveState(); });
     document.getElementById('btn-habitat-salt').addEventListener('click', () => { state.habitat = 'salt'; resetFishingUI('Kolam Air Laut siap!'); renderPond(); saveState(); });
     document.getElementById('btn-fish-action').addEventListener('click', handleFishingAction);
-    document.getElementById('btn-pond-feed').addEventListener('click', feedPondFish);
     document.getElementById('btn-aq-feed').addEventListener('click', feedPondFish);
     document.getElementById('btn-refill-energy').addEventListener('click', () => {
       if (state.energy >= MAX_ENERGY) return showToast('Energi sudah penuh!');

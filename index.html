@@ -2527,11 +2527,26 @@
 
     function stopSlashGame() {
       slashRunning = false;
+      slashPointerDown = false;
       if (slashRaf) { cancelAnimationFrame(slashRaf); slashRaf = null; }
       if (slashSpawnTimer) { clearInterval(slashSpawnTimer); slashSpawnTimer = null; }
       if (slashCountdownTimer) { clearInterval(slashCountdownTimer); slashCountdownTimer = null; }
       slashFreezeLeft = 0;
       slashFrenzyLeft = 0;
+      slashFrenzySpawnTick = 0;
+      slashItems = [];
+      slashParticles = [];
+      slashTrail = [];
+      const canvas = document.getElementById('slash-canvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx?.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      const overlay = document.getElementById('slash-overlay');
+      const btn = document.getElementById('btn-slash-start');
+      if (overlay) overlay.classList.remove('hidden');
+      if (btn) btn.textContent = '▶️ Mulai Tebas';
+      updateSlashHUD();
     }
 
     function startSlashGame() {
@@ -2950,9 +2965,9 @@
       initMemoryGame();
       renderPond();
       renderAquarium();
+      switchMiniTab('memory');
       openModal('modal-minigames');
       ensureAudioCtx();
-      startBgm('memory');
     });
     document.getElementById('tab-memory').addEventListener('click', () => switchMiniTab('memory'));
     document.getElementById('tab-pond').addEventListener('click', () => switchMiniTab('pond'));

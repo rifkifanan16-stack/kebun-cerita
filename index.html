@@ -668,6 +668,15 @@
 
     <!-- MAIN CHECKERBOARD AREA -->
     <main class="flex-1 p-2.5 flex flex-col justify-center">
+      <!-- 5 Slot Khusus Hadiah Mini-Game Pancing -->
+      <div class="board-frame mb-2 !border-sky-300/90 !bg-sky-900/45">
+        <div class="flex items-center justify-between px-1 mb-1">
+          <span class="text-[10px] font-black text-sky-100 drop-shadow">🎣 Slot Hadiah Pancing</span>
+          <span id="fishing-slot-count" class="text-[10px] font-black text-amber-300">0/5</span>
+        </div>
+        <div id="fishing-reward-slots" class="grid grid-cols-5 gap-1"></div>
+      </div>
+
       <div class="board-frame">
         <div id="board" class="grid grid-cols-5 gap-1"></div>
       </div>
@@ -1113,6 +1122,7 @@
     const MAX_ENERGY = 100;
     const ENERGY_REGEN_SEC = 45; // 1 energi terisi setiap 45 detik
     const MAX_STORAGE = 6;
+    const MAX_FISHING_SLOTS = 5;
     const FILL_COST = 45;
     const SAVE_KEY = 'kebun_cerita_tasty_v5';
 
@@ -1573,6 +1583,7 @@
         xp: 0,
         level: 1,
         board: createFullBoard(),
+        fishingSlots: Array(MAX_FISHING_SLOTS).fill(null),
         storage: [],
         missions: { merges: 0, orders: 0, mergeClaimed: false, orderClaimed: false },
         orders: [],
@@ -1598,7 +1609,15 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           const def = createDefaultState();
-          const board = Array.isArray(parsed.board) && parsed.board.length === BOARD_SIZE ? parsed.board : def.board;
+          let board = def.board;
+          if (Array.isArray(parsed.board)) {
+            if (parsed.board.length === BOARD_SIZE) {
+              board = parsed.board;
+            } else if (parsed.board.length === 25) {
+              // Migrasi papan lama (25 slot) kembali ke 20 slot (4x5) tanpa menghapus generator
+              board = parsed.board.slice(0, BOARD_SIZE);
+            }
+          }
           if (!board.some(it => it && it.type === 'gen')) {
             board[0] = { type: 'gen', chain: 'plant' };
             board[1] = { type: 'gen', chain: 'fruit' };
@@ -1609,6 +1628,9 @@
             ...parsed,
             username: typeof parsed.username === 'string' && parsed.username.trim() ? parsed.username.trim() : def.username,
             energy: typeof parsed.energy === 'number' ? parsed.energy : MAX_ENERGY,
+            fishingSlots: Array.isArray(parsed.fishingSlots) && parsed.fishingSlots.length === MAX_FISHING_SLOTS
+              ? parsed.fishingSlots
+              : Array(MAX_FISHING_SLOTS).fill(null),
             storage: Array.isArray(parsed.storage) ? parsed.storage : [],
             ownedRods: Array.isArray(parsed.ownedRods) ? parsed.ownedRods : ['bamboo'],
             caughtSpecies: Array.isArray(parsed.caughtSpecies) ? parsed.caughtSpecies : [],
@@ -1948,6 +1970,46 @@
         `;
         if (ready) card.addEventListener('click', () => fulfillOrder(order.id, card));
         c.appendChild(card);
+      });
+    }
+
+    function renderFishingSlots() {
+      const container = document.getElementById('fishing-reward-slots');
+      const countEl = document.getElementById('fishing-slot-count');
+      if (!container) return;
+      if (!Array.isArray(state.fishingSlots) || state.fishingSlots.length !== MAX_FISHING_SLOTS) {
+        state.fishingSlots = Array(MAX_FISHING_SLOTS).fill(null);
+      }
+      const filled = state.fishingSlots.filter(Boolean).length;
+      if (countEl) countEl.textContent = `${filled}/${MAX_FISHING_SLOTS}`;
+      container.innerHTML = '';
+
+      state.fishingSlots.forEach((item, idx) => {
+        const cell = document.createElement('div');
+        cell.className = 'board-cell cell-light !bg-sky-100/45 border border-dashed border-sky-200/70';
+        if (item) {
+          const info = getItemInfo(item.chain, item.level, item.area ?? state.areaUnlocked);
+          const tile = document.createElement('button');
+          tile.className = 'item-tile anim-spawn';
+          tile.title = `Klik untuk pindahkan ${info.name} Lv.${item.level} ke papan`;
+          tile.innerHTML = `${getItemVisual(info)}<span class="lv-badge lv-${item.chain}">${item.level}</span>`;
+          tile.addEventListener('click', () => {
+            const emptyIdx = state.board.findIndex(c => c === null);
+            if (emptyIdx === -1) return showToast('Papan utama penuh! Merge atau jual item dulu.');
+            state.board[emptyIdx] = item;
+            state.fishingSlots[idx] = null;
+            playSound('spawn');
+            renderFishingSlots();
+            renderBoard(emptyIdx, 'spawn');
+            renderOrders();
+            saveState();
+            showToast(`↗️ ${info.emoji} ${info.name} Lv.${item.level} dipindah ke papan!`);
+          });
+          cell.appendChild(tile);
+        } else {
+          cell.innerHTML = '<span class="text-sm opacity-30 pointer-events-none">🎣</span>';
+        }
+        container.appendChild(cell);
       });
     }
 
@@ -3144,8 +3206,13 @@
         const rLevel = caught.rarity === 'Legendaris' ? 4 : caught.rarity === 'Epik' ? 3 : caught.rarity === 'Langka' ? 2 : 1;
         const mergeItem = { chain: rChain, level: rLevel };
         const mInfo = getItemInfo(rChain, rLevel);
+        const fEmptyIdx = state.fishingSlots.findIndex(cell => cell === null);
         const emptyIdx = state.board.findIndex(cell => cell === null);
-        if (emptyIdx !== -1) {
+        if (fEmptyIdx !== -1) {
+          state.fishingSlots[fEmptyIdx] = mergeItem;
+          renderFishingSlots();
+          gachaText = `🎁 ${mInfo.emoji} ${mInfo.name} Lv.${rLevel} (ke Slot Pancing)`;
+        } else if (emptyIdx !== -1) {
           state.board[emptyIdx] = mergeItem;
           renderBoard(emptyIdx, 'spawn');
           renderOrders();
@@ -3156,7 +3223,7 @@
         } else {
           const fallbackCoin = rLevel * 20;
           state.coins += fallbackCoin;
-          gachaText = `🎁 Papan & Tas penuh → +${fallbackCoin}🪙`;
+          gachaText = `🎁 Semua slot penuh → +${fallbackCoin}🪙`;
         }
       }
 
@@ -3739,7 +3806,7 @@
       resetFishingUI('Siap melempar kail...');
       stopSlashGame();
       ensureOrders();
-      renderHeader(); renderBoard(); renderOrders(); renderSelectionBar();
+      renderHeader(); renderFishingSlots(); renderBoard(); renderOrders(); renderSelectionBar();
       closeModal('modal-reset'); closeModal('modal-upgrade');
       showToast('Kebun di-reset!');
     });
@@ -3779,6 +3846,7 @@
       bindReelControls();
       ensureOrders();
       renderHeader();
+      renderFishingSlots();
       renderBoard();
       renderOrders();
       renderSelectionBar();

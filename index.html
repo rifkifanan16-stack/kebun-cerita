@@ -469,6 +469,33 @@
       position: absolute;
       pointer-events: none;
       filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.25));
+      transition: filter 0.3s ease, opacity 0.3s ease;
+    }
+    /* Status lemas saat kenyang <= 20% */
+    .pond-fish.fish-weak {
+      filter: grayscale(45%) brightness(0.88) drop-shadow(0 4px 4px rgba(0, 0, 0, 0.25));
+      opacity: 0.85;
+    }
+    /* Ikon status murung di atas kepala ikan */
+    .fish-mood-badge {
+      position: absolute;
+      top: -16px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 13px;
+      line-height: 1;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #f43f5e;
+      border-radius: 999px;
+      padding: 1px 4px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+      animation: moodBob 1.1s ease-in-out infinite alternate;
+      white-space: nowrap;
+      z-index: 5;
+    }
+    @keyframes moodBob {
+      from { transform: translateX(-50%) translateY(0px); }
+      to { transform: translateX(-50%) translateY(-4px); }
     }
     @keyframes swimRight {
       0% { left: -20%; transform: scaleX(1) translateY(0px) rotate(0deg); }
@@ -921,7 +948,7 @@
     // Konstanta Mini-Game Kolam Ikan
     const FEED_ENERGY_COST = 10;
     const FEED_COIN_COST = 30;
-    const HUNGER_DECAY_MS = 180000; // 3 menit 100% -> 0%
+    const HUNGER_DECAY_MS = 1200000; // 20 menit 100% -> 0% (lebih santai)
 
     const RODS = [
       { id: 'bamboo', name: 'Pancing Bambu', price: 0, luck: 1.0, missChance: 0.25 },
@@ -2152,9 +2179,9 @@
       const hunger = getPondHunger();
       const aqBar = document.getElementById('aq-hunger-bar');
       const aqTxt = document.getElementById('aq-hunger-text');
-      const cls = `h-full transition-all duration-300 ${hunger > 60 ? 'bg-emerald-500' : hunger > 25 ? 'bg-amber-500' : 'bg-rose-600'}`;
-      const txtCls = `font-bold ${hunger > 60 ? 'text-emerald-600' : hunger > 25 ? 'text-amber-600' : 'text-rose-600'}`;
-      const label = hunger > 60 ? `${hunger}% (Kenyang)` : hunger > 25 ? `${hunger}% (Lapar)` : `${hunger}% (Kritis!)`;
+      const cls = `h-full transition-all duration-300 ${hunger > 60 ? 'bg-emerald-500' : hunger > 20 ? 'bg-amber-500' : 'bg-rose-600'}`;
+      const txtCls = `font-bold ${hunger > 60 ? 'text-emerald-600' : hunger > 20 ? 'text-amber-600' : 'text-rose-600'}`;
+      const label = hunger > 60 ? `${hunger}% (Kenyang)` : hunger > 20 ? `${hunger}% (Lapar)` : `${hunger}% (Lemas & Murung 😢)`;
 
       if (aqBar) { aqBar.style.width = hunger + '%'; aqBar.className = cls; }
       if (aqTxt) { aqTxt.textContent = label; aqTxt.className = txtCls; }
@@ -2237,13 +2264,15 @@
       const fishLayer = document.getElementById('pond-fish-layer');
       if (fishLayer) {
         fishLayer.innerHTML = '';
+        const isWeak = getPondHunger() <= 20;
         caughtInPool.slice(0, 6).forEach((f, i) => {
           const d = document.createElement('div');
-          d.className = 'pond-fish';
+          d.className = `pond-fish ${isWeak ? 'fish-weak' : ''}`;
           d.style.top = (18 + i * 12) + '%';
-          d.style.animation = `${i % 2 === 0 ? 'swimRight' : 'swimLeft'} ${12 + i * 1.5}s linear infinite`;
+          const baseDur = 12 + i * 1.5;
+          d.style.animation = `${i % 2 === 0 ? 'swimRight' : 'swimLeft'} ${isWeak ? baseDur * 2.1 : baseDur}s linear infinite`;
           d.style.animationDelay = `-${i * 2}s`;
-          d.innerHTML = createFishSVG(f, getAquariumFishSize(f) * 0.72);
+          d.innerHTML = `${isWeak ? '<span class="fish-mood-badge">😢</span>' : ''}${createFishSVG(f, getAquariumFishSize(f) * 0.72)}`;
           fishLayer.appendChild(d);
         });
       }
@@ -2269,16 +2298,17 @@
       const layer = document.getElementById('aquarium-fish-layer');
       if (layer) {
         layer.innerHTML = '';
+        const isWeak = getPondHunger() <= 20;
         caughtFish.forEach((f, i) => {
           const d = document.createElement('div');
-          d.className = 'pond-fish';
+          d.className = `pond-fish ${isWeak ? 'fish-weak' : ''}`;
           const topPct = 14 + ((i * 19) % 62);
           const dir = i % 2 === 0 ? 'swimRight' : 'swimLeft';
-          const dur = Math.max(8, 17 - (getAquariumFishSize(f) - 46) * 0.14) + (i % 4) * 1.4;
+          const baseDur = Math.max(8, 17 - (getAquariumFishSize(f) - 46) * 0.14) + (i % 4) * 1.4;
           d.style.top = topPct + '%';
-          d.style.animation = `${dir} ${dur}s linear infinite`;
+          d.style.animation = `${dir} ${isWeak ? baseDur * 2.1 : baseDur}s linear infinite`;
           d.style.animationDelay = `-${(i * 2.3) % 10}s`;
-          d.innerHTML = createFishSVG(f, getAquariumFishSize(f));
+          d.innerHTML = `${isWeak ? '<span class="fish-mood-badge">😢</span>' : ''}${createFishSVG(f, getAquariumFishSize(f))}`;
           layer.appendChild(d);
         });
       }
@@ -2420,8 +2450,8 @@
       state.pondLastFed = Date.now();
       playSound('coin');
       spawnRipple(50, 50);
-      renderHeader(); updatePondHungerUI(); saveState();
-      showToast('🍞 Ikan kenyang kembali!');
+      renderHeader(); updatePondHungerUI(); renderPond(); renderAquarium(); saveState();
+      showToast('🍞 Ikan kenyang & ceria kembali!');
     }
 
     // =========================================================
@@ -3066,8 +3096,14 @@
       }, 4000);
       setInterval(() => {
         if (!state) return;
+        const wasWeak = document.querySelector('#aquarium-fish-layer .fish-weak, #pond-fish-layer .fish-weak') !== null;
         checkPondStarvation();
         updatePondHungerUI();
+        const isNowWeak = state.caughtSpecies.length > 0 && getPondHunger() <= 20;
+        if (wasWeak !== isNowWeak) {
+          renderPond();
+          renderAquarium();
+        }
       }, 4000);
     });
   </script>

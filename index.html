@@ -574,7 +574,7 @@
 
       <!-- Resource Row -->
       <div class="relative z-10 flex items-center justify-between gap-1.5 mb-2.5">
-        <button id="btn-area-top" class="relative shrink-0 w-12 h-12 rounded-xl bg-gradient-to-b from-amber-100 to-amber-300 border-[3px] border-white shadow-md flex items-center justify-center text-2xl active:scale-95 transition" title="Lihat Area">
+        <button id="btn-area-top" class="relative shrink-0 w-12 h-12 rounded-xl bg-gradient-to-b from-amber-100 to-amber-300 border-[3px] border-white shadow-md flex items-center justify-center text-2xl active:scale-95 transition" title="Profil & Progres">
           👩🏻‍🌾
           <span id="player-level" class="absolute -bottom-1.5 -left-1.5 w-6 h-6 rounded-full bg-indigo-600 border-2 border-white text-white text-[10px] font-black flex items-center justify-center shadow">1</span>
         </button>
@@ -582,6 +582,7 @@
         <div class="res-pill px-2 py-1 flex items-center gap-1.5 text-xs font-black">
           <span class="text-sm">⚡</span>
           <span id="energy-count">100</span><span class="text-[10px] text-sky-200">/100</span>
+          <span id="energy-timer" class="hidden text-[9px] font-bold text-amber-300 ml-0.5 tabular-nums">+1 (45d)</span>
           <button id="btn-refill-energy" class="plus-btn" title="Isi Energi (2💎)">+</button>
         </div>
 
@@ -604,6 +605,9 @@
       <div class="relative z-10 flex items-center justify-between px-3 text-[11px] font-extrabold text-teal-900/90 mb-2">
         <span id="area-badge" class="bg-white/80 backdrop-blur-sm px-2.5 py-0.5 rounded-full border border-teal-600/30 shadow-sm">
           🪴 Teras Balkon
+        </span>
+        <span id="player-name-badge" class="bg-white/80 backdrop-blur-sm px-2.5 py-0.5 rounded-full border border-indigo-500/30 text-indigo-900 shadow-sm truncate max-w-[115px]">
+          Petani Kebun
         </span>
         <div class="flex items-center gap-1.5 bg-white/80 backdrop-blur-sm px-2 py-0.5 rounded-full border border-teal-600/30 shadow-sm">
           <span>XP</span>
@@ -675,9 +679,21 @@
     <div class="bg-[#fdfaf2] w-full h-[100dvh] max-w-none sm:max-w-2xl sm:h-[96dvh] sm:my-auto rounded-none sm:rounded-3xl shadow-2xl border-0 sm:border-4 border-emerald-700/30 flex flex-col overflow-hidden">
 
       <div class="bg-gradient-to-r from-emerald-700 to-teal-700 p-3 text-white shrink-0">
-        <div class="flex items-center justify-between mb-2.5">
+        <div class="flex items-center justify-between mb-2">
           <h2 class="text-base font-black">🎮 Arena Santai Kebun</h2>
           <button data-close="modal-minigames" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold">✕</button>
+        </div>
+        <!-- 1. Resource Bar Energi, Koin & Diamond di dalam Mini-Game -->
+        <div class="flex items-center justify-center gap-2 mb-2.5 text-[11px] font-black">
+          <div class="bg-black/25 border border-white/20 rounded-full px-2.5 py-0.5 flex items-center gap-1">
+            <span>⚡</span><span id="mg-energy-count">100</span>
+          </div>
+          <div class="bg-black/25 border border-white/20 rounded-full px-2.5 py-0.5 flex items-center gap-1">
+            <span>🪙</span><span id="mg-coin-count">0</span>
+          </div>
+          <div class="bg-black/25 border border-white/20 rounded-full px-2.5 py-0.5 flex items-center gap-1">
+            <span>💎</span><span id="mg-gem-count">5</span>
+          </div>
         </div>
         <div class="grid grid-cols-4 gap-1 bg-black/20 p-1 rounded-2xl">
           <button id="tab-memory" class="py-1.5 rounded-xl text-[11px] font-bold bg-white text-emerald-800 shadow">🃏 Memory</button>
@@ -697,6 +713,7 @@
           <div id="memory-grid" class="grid grid-cols-4 gap-2"></div>
           <div class="flex items-center justify-between text-xs text-stone-600 px-1">
             <span>Langkah: <b id="mem-moves">0</b></span>
+            <span>Salah: <b id="mem-wrongs" class="text-rose-600">0/6</b></span>
             <span>Cocok: <b id="mem-matched">0/6</b></span>
           </div>
           <button id="btn-mem-restart" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-2xl shadow active:scale-95 transition">
@@ -837,11 +854,24 @@
     </div>
   </div>
 
+  <!-- Reset Confirmation Modal -->
+  <div id="modal-reset" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="modal-card w-full max-w-xs p-5 text-center">
+      <div class="text-3xl mb-2">🌱</div>
+      <h3 class="font-black text-teal-950 text-base mb-1">Mulai Ulang Kebun?</h3>
+      <p class="text-xs text-teal-700 mb-4">Semua koin, level, dan tanaman akan dihapus.</p>
+      <div class="flex gap-2">
+        <button data-close="modal-reset" class="flex-1 py-2 rounded-xl bg-teal-100 text-teal-900 font-black text-xs">Batal</button>
+        <button id="confirm-reset" class="flex-1 py-2 rounded-xl bg-rose-600 text-white font-black text-xs">Ya, Reset</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Upgrade & Area Modal -->
   <div id="modal-upgrade" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
     <div class="modal-card w-full max-w-sm p-4 max-h-[85vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="text-base font-black text-teal-900">🛒 Toko & Perjalanan Kebun</h3>
+        <h3 class="text-base font-black text-teal-900">🛒 Toko &amp; Perjalanan Kebun</h3>
         <button data-close="modal-upgrade" class="w-8 h-8 rounded-full bg-teal-100 text-teal-900 font-black">✕</button>
       </div>
 
@@ -892,7 +922,7 @@
   <div id="modal-guide" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
     <div class="modal-card w-full max-w-sm p-4 max-h-[85vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="text-base font-black text-teal-900">🎒 Tas & Rantai Evolusi</h3>
+        <h3 class="text-base font-black text-teal-900">🎒 Tas &amp; Rantai Evolusi</h3>
         <button data-close="modal-guide" class="w-8 h-8 rounded-full bg-teal-100 text-teal-900 font-black">✕</button>
       </div>
 
@@ -908,30 +938,103 @@
 
       <div class="space-y-3">
         <div>
-          <div class="text-[11px] font-black uppercase text-emerald-700 mb-1.5">Tanaman & Bunga</div>
+          <div class="text-[11px] font-black uppercase text-emerald-700 mb-1.5">Tanaman &amp; Bunga</div>
           <div id="guide-plants" class="grid grid-cols-4 gap-1.5"></div>
         </div>
         <div>
-          <div class="text-[11px] font-black uppercase text-orange-700 mb-1.5">Buah & Panen</div>
+          <div class="text-[11px] font-black uppercase text-orange-700 mb-1.5">Buah &amp; Panen</div>
           <div id="guide-fruits" class="grid grid-cols-4 gap-1.5"></div>
         </div>
         <div>
-          <div class="text-[11px] font-black uppercase text-purple-700 mb-1.5">Jamur & Hutan</div>
+          <div class="text-[11px] font-black uppercase text-purple-700 mb-1.5">Jamur &amp; Hutan</div>
           <div id="guide-forest" class="grid grid-cols-4 gap-1.5"></div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Reset Confirmation Modal -->
-  <div id="modal-reset" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-    <div class="modal-card w-full max-w-xs p-5 text-center">
-      <div class="text-3xl mb-2">🌱</div>
-      <h3 class="font-black text-teal-950 text-base mb-1">Mulai Ulang Kebun?</h3>
-      <p class="text-xs text-teal-700 mb-4">Semua koin, level, dan tanaman akan dihapus.</p>
-      <div class="flex gap-2">
-        <button data-close="modal-reset" class="flex-1 py-2 rounded-xl bg-teal-100 text-teal-900 font-black text-xs">Batal</button>
-        <button id="confirm-reset" class="flex-1 py-2 rounded-xl bg-rose-600 text-white font-black text-xs">Ya, Reset</button>
+  <!-- 3. Popup Visual Hasil Tangkapan Pancing -->
+  <div id="modal-catch" class="fixed inset-0 z-[130] hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="modal-card w-full max-w-xs p-5 text-center anim-spawn">
+      <div id="catch-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider mb-2 bg-emerald-100 text-emerald-700"></div>
+      <div id="catch-visual" class="h-24 flex items-center justify-center my-2 drop-shadow-md"></div>
+      <h3 id="catch-title" class="text-lg font-black text-teal-950"></h3>
+      <p id="catch-desc" class="text-xs font-semibold text-teal-700 mt-1 mb-3"></p>
+      <div id="catch-rewards" class="flex flex-wrap items-center justify-center gap-1.5 mb-4"></div>
+      <button id="btn-catch-close" class="w-full py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow active:scale-95 transition">
+        OK, Lanjut!
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Profil User & Progres -->
+  <div id="modal-profile" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="modal-card w-full max-w-sm p-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-black text-teal-900">👤 Profil Pemain</h3>
+        <button data-close="modal-profile" class="w-8 h-8 rounded-full bg-teal-100 text-teal-900 font-black">✕</button>
+      </div>
+
+      <div class="flex items-center gap-3 p-3 rounded-2xl bg-white/90 border border-teal-200 mb-3">
+        <div class="relative shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-b from-amber-100 to-amber-300 border-2 border-white shadow flex items-center justify-center text-3xl">
+          👩🏻‍🌾
+          <span id="profile-level-badge" class="absolute -bottom-1 -right-1 px-1.5 h-5 rounded-full bg-indigo-600 border-2 border-white text-white text-[10px] font-black flex items-center justify-center">Lv.1</span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <label for="profile-username-input" class="block text-[10px] font-black uppercase text-teal-700 mb-1">Username</label>
+          <div class="flex gap-1.5">
+            <input id="profile-username-input" type="text" maxlength="16" placeholder="Nama kamu..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border border-teal-300 text-xs font-bold text-teal-950 focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+            <button id="btn-save-username" class="shrink-0 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black active:scale-95 transition">
+              Simpan
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-white/90 border border-teal-200 mb-3">
+        <div class="flex items-center justify-between text-xs font-black text-teal-900 mb-1">
+          <span>Progres Level</span>
+          <span id="profile-xp-text" class="text-emerald-700">0 / 70 XP</span>
+        </div>
+        <div class="w-full h-3 rounded-full bg-teal-100 overflow-hidden">
+          <div id="profile-xp-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 text-center">
+        <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200">
+          <div class="text-lg">🗺️</div>
+          <div class="text-[10px] font-bold text-amber-800">Area Terbuka</div>
+          <div id="profile-stat-area" class="text-sm font-black text-amber-950">1 / 7</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+          <div class="text-lg">🧩</div>
+          <div class="text-[10px] font-bold text-emerald-800">Total Merge</div>
+          <div id="profile-stat-merges" class="text-sm font-black text-emerald-950">0</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-sky-50 border border-sky-200">
+          <div class="text-lg">📦</div>
+          <div class="text-[10px] font-bold text-sky-800">Pesanan Selesai</div>
+          <div id="profile-stat-orders" class="text-sm font-black text-sky-950">0</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-indigo-50 border border-indigo-200">
+          <div class="text-lg">🐠</div>
+          <div class="text-[10px] font-bold text-indigo-800">Koleksi Ikan</div>
+          <div id="profile-stat-fish" class="text-sm font-black text-indigo-950">0 / 30</div>
+        </div>
+        <div class="col-span-2 p-2.5 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between px-4">
+          <span class="text-xs font-bold text-rose-800">🍉 Rekor Tebas Buah</span>
+          <span id="profile-stat-slash" class="text-sm font-black text-rose-950">0</span>
+        </div>
+      </div>
+
+      <!-- Hidden Quest / Badge Achievement -->
+      <div class="mt-3 p-3 rounded-2xl bg-white/90 border border-teal-200">
+        <div class="flex items-center justify-between text-xs font-black text-teal-900 mb-2">
+          <span>🏅 Badge Hidden Quest</span>
+          <span id="profile-badge-count" class="text-amber-700">0 / 5</span>
+        </div>
+        <div id="profile-badges-list" class="grid grid-cols-1 gap-1.5"></div>
       </div>
     </div>
   </div>
@@ -941,6 +1044,7 @@
   <script>
     const BOARD_SIZE = 20;
     const MAX_ENERGY = 100;
+    const ENERGY_REGEN_SEC = 45; // 1 energi terisi setiap 45 detik
     const MAX_STORAGE = 6;
     const FILL_COST = 45;
     const SAVE_KEY = 'kebun_cerita_tasty_v5';
@@ -950,10 +1054,19 @@
     const FEED_COIN_COST = 30;
     const HUNGER_DECAY_MS = 1200000; // 20 menit 100% -> 0% (lebih santai)
 
+    // Daftar Badge Achievement dari Hidden Quest
+    const HIDDEN_BADGES = [
+      { id: 'first_fish', icon: '🐟', title: 'Pemancing Perdana', hint: 'Tangkap ikan pertamamu di Kolam', rewardGems: 2, check: () => state.caughtSpecies.length >= 1 },
+      { id: 'rare_hunter', icon: '🦈', title: 'Pemburu Raksasa', hint: 'Tangkap ikan Epik atau Legendaris', rewardGems: 2, check: () => state.caughtSpecies.some(id => { const f = FISH_SPECIES.find(x => x.id === id); return f && (f.rarity === 'Epik' || f.rarity === 'Legendaris'); }) },
+      { id: 'slash_master', icon: '🍉', title: 'Master Pedang', hint: 'Raih skor ≥ 25 di Tebas Buah', rewardGems: 2, check: () => (state.slashBest || slashBest || 0) >= 25 },
+      { id: 'merge_pro', icon: '🌱', title: 'Ahli Merge', hint: 'Lakukan 25 kali merge di papan', rewardGems: 2, check: () => (state.missions?.merges || 0) >= 25 },
+      { id: 'order_hero', icon: '📦', title: 'Kurir Teladan', hint: 'Selesaikan 10 pesanan pelanggan', rewardGems: 2, check: () => (state.missions?.orders || 0) >= 10 }
+    ];
+
     const RODS = [
-      { id: 'bamboo', name: 'Pancing Bambu', price: 0, luck: 1.0, missChance: 0.25 },
-      { id: 'fiber', name: 'Pancing Fiber', price: 150, luck: 1.6, missChance: 0.14 },
-      { id: 'gold', name: 'Pancing Emas', price: 450, luck: 2.5, missChance: 0.05 }
+      { id: 'bamboo', name: 'Pancing Bambu', price: 0, luck: 1.0, missChance: 0.45 },
+      { id: 'fiber', name: 'Pancing Fiber', price: 150, luck: 1.6, missChance: 0.30 },
+      { id: 'gold', name: 'Pancing Emas', price: 450, luck: 2.5, missChance: 0.18 }
     ];
 
     const BAITS = [
@@ -1134,6 +1247,8 @@
 
     let state = null;
     let selectedIndex = null;
+    let energyRegenLeft = ENERGY_REGEN_SEC;
+    let lastTap = { idx: -1, time: 0 };
     let dragging = null;
     let audioCtx = null;
     let bgmTimer = null;
@@ -1308,13 +1423,13 @@
       return Math.floor(80 * Math.pow(1.55, lv - 1));
     }
     function getXpNeeded(level) { return 70 + (level - 1) * 45; }
-    function getStageTheme() { return STAGE_THEMES[state?.areaUnlocked ?? 0] || STAGE_THEMES[0]; }
-    function getItemInfo(chain, level) {
+    function getStageTheme(areaId = (state?.areaUnlocked ?? 0)) { return STAGE_THEMES[areaId] || STAGE_THEMES[0]; }
+    function getItemInfo(chain, level, areaId = (state?.areaUnlocked ?? 0)) {
       const base = CHAINS[chain][level - 1];
       if (chain === 'coin') return base;
-      const themeItem = getStageTheme().items[chain]?.[level - 1];
+      const themeItem = getStageTheme(areaId).items[chain]?.[level - 1];
       if (!themeItem) return base;
-      const useSvg = (state?.areaUnlocked ?? 0) === 1 ? base.svg : null;
+      const useSvg = areaId === 1 ? base.svg : null;
       return { ...base, name: themeItem.name, emoji: themeItem.emoji, svg: useSvg };
     }
     function getGeneratorInfo(chain) {
@@ -1362,6 +1477,7 @@
 
     function createDefaultState() {
       return {
+        username: 'Petani Kebun',
         coins: 50,
         gems: 5,
         energy: MAX_ENERGY,
@@ -1382,7 +1498,8 @@
         caughtSpecies: [],
         pondLastFed: Date.now(),
         ownedBlades: ['classic'],
-        equippedBlade: 'classic'
+        equippedBlade: 'classic',
+        unlockedBadges: []
       };
     }
 
@@ -1401,12 +1518,14 @@
           return {
             ...def,
             ...parsed,
+            username: typeof parsed.username === 'string' && parsed.username.trim() ? parsed.username.trim() : def.username,
             energy: typeof parsed.energy === 'number' ? parsed.energy : MAX_ENERGY,
             storage: Array.isArray(parsed.storage) ? parsed.storage : [],
             ownedRods: Array.isArray(parsed.ownedRods) ? parsed.ownedRods : ['bamboo'],
             caughtSpecies: Array.isArray(parsed.caughtSpecies) ? parsed.caughtSpecies : [],
             ownedBlades: Array.isArray(parsed.ownedBlades) ? parsed.ownedBlades : ['classic'],
             equippedBlade: parsed.equippedBlade || 'classic',
+            unlockedBadges: Array.isArray(parsed.unlockedBadges) ? parsed.unlockedBadges : [],
             missions: { ...def.missions, ...(parsed.missions || {}) },
             upgrades: { ...def.upgrades, ...(parsed.upgrades || {}) },
             board
@@ -1457,7 +1576,7 @@
         let level = 1;
         if (roll < luck * 0.25) level = 3;
         else if (roll < luck) level = 2;
-        state.board[emptyIdx] = { chain: gen.chain, level };
+        state.board[emptyIdx] = { chain: gen.chain, level, area: state.areaUnlocked };
       }
 
       playSound('spawn');
@@ -1552,7 +1671,7 @@
       }
       if (fromItem.chain === toItem.chain && fromItem.level === toItem.level && fromItem.level < CHAINS[fromItem.chain].length) {
         const newLevel = fromItem.level + 1;
-        state.board[toIdx] = { chain: fromItem.chain, level: newLevel };
+        state.board[toIdx] = { chain: fromItem.chain, level: newLevel, area: toItem.area ?? state.areaUnlocked };
         state.board[fromIdx] = null;
         selectedIndex = null;
 
@@ -1560,6 +1679,7 @@
         state.coins += coinBonus;
         state.missions.merges = (state.missions.merges || 0) + 1;
         addXp(newLevel + 1);
+        checkHiddenBadges();
         playSound('merge');
 
         renderBoard(toIdx, 'merge');
@@ -1593,6 +1713,7 @@
       state.coins += order.rewardCoins;
       state.missions.orders = (state.missions.orders || 0) + 1;
       addXp(order.rewardXp);
+      checkHiddenBadges();
       playSound('order');
 
       const r = cardEl.getBoundingClientRect();
@@ -1607,7 +1728,25 @@
       document.getElementById('coin-count').textContent = state.coins.toLocaleString('id-ID');
       document.getElementById('gem-count').textContent = state.gems;
       document.getElementById('energy-count').textContent = state.energy;
+      const eTimer = document.getElementById('energy-timer');
+      if (eTimer) {
+        if (state.energy < MAX_ENERGY) {
+          eTimer.textContent = `+1 (${energyRegenLeft}d)`;
+          eTimer.classList.remove('hidden');
+        } else {
+          eTimer.classList.add('hidden');
+        }
+      }
+      // Sinkronkan resource bar di dalam header Mini-Game
+      const mgCoin = document.getElementById('mg-coin-count');
+      const mgGem = document.getElementById('mg-gem-count');
+      const mgEnergy = document.getElementById('mg-energy-count');
+      if (mgCoin) mgCoin.textContent = state.coins.toLocaleString('id-ID');
+      if (mgGem) mgGem.textContent = state.gems;
+      if (mgEnergy) mgEnergy.textContent = state.energy;
       document.getElementById('player-level').textContent = state.level;
+      const nameBadge = document.getElementById('player-name-badge');
+      if (nameBadge) nameBadge.textContent = state.username || 'Petani Kebun';
       const xpPct = Math.min(100, (state.xp / getXpNeeded(state.level)) * 100);
       document.getElementById('xp-bar').style.width = `${xpPct}%`;
       const area = AREAS[state.areaUnlocked] || AREAS[0];
@@ -1630,7 +1769,7 @@
       const claimBtn = document.getElementById('btn-claim-coin');
       if (selectedIndex !== null && state.board[selectedIndex] && state.board[selectedIndex].type !== 'gen') {
         const item = state.board[selectedIndex];
-        const info = getItemInfo(item.chain, item.level);
+        const info = getItemInfo(item.chain, item.level, item.area ?? state.areaUnlocked);
         if (item.chain === 'coin') {
           const val = Math.floor((info.value || 10) * getCoinMultiplier());
           title.textContent = `${info.emoji} ${info.name} (Lv.${item.level})`;
@@ -1667,10 +1806,10 @@
         card.className = `order-card p-1.5 flex flex-col items-center text-center ${ready ? 'ready cursor-pointer' : ''}`;
         card.innerHTML = `
           <div class="text-xs leading-none mb-0.5">${order.avatar}</div>
-          <div class="my-0.5 flex items-center justify-center drop-shadow">${getItemVisual(info, 'text-3xl')}</div>
-          <div class="text-[10px] font-black text-amber-900 truncate w-full">${info.name} Lv.${order.level}</div>
-          <div class="mt-1 w-full rounded-lg py-0.5 text-[10px] font-black ${ready ? 'play-badge-btn' : 'bg-amber-900/15 text-amber-900'}">
-            ${ready ? `Kirim +${order.rewardCoins}🪙` : `+${order.rewardCoins}🪙`}
+          <div class="h-10 flex items-center justify-center my-0.5">${getItemVisual(info, 'text-2xl')}</div>
+          <div class="text-[9px] font-black text-amber-950 truncate w-full">${info.name} Lv.${order.level}</div>
+          <div class="mt-1 px-2 py-0.5 rounded-full text-[9px] font-black ${ready ? 'play-badge-btn' : 'bg-amber-200/80 text-amber-900'}">
+            ${ready ? `Kirim +${order.rewardCoins}🪙` : `${order.rewardCoins}🪙`}
           </div>
         `;
         if (ready) card.addEventListener('click', () => fulfillOrder(order.id, card));
@@ -1700,7 +1839,7 @@
             tile.addEventListener('click', () => spawnFromGenerator(i));
             cell.appendChild(tile);
           } else {
-            const info = getItemInfo(item.chain, item.level);
+            const info = getItemInfo(item.chain, item.level, item.area ?? state.areaUnlocked);
             const neededByOrder = item.chain !== 'coin' && state.orders.some(o => o.chain === item.chain && o.level === item.level);
             const tile = document.createElement('div');
             tile.className = `item-tile ${selectedIndex === i ? 'selected' : ''}`;
@@ -1739,11 +1878,17 @@
         if (isNext) {
           row.querySelector('button').addEventListener('click', () => {
             if (state.coins >= area.cost) {
+              // Kunci identitas tema item yang sudah ada di papan agar tidak berubah saat pindah stage
+              state.board.forEach(it => {
+                if (it && it.type !== 'gen' && it.chain !== 'coin' && it.area === undefined) {
+                  it.area = state.areaUnlocked;
+                }
+              });
               state.coins -= area.cost;
               state.areaUnlocked = idx;
               playSound('order');
               startBgm();
-              showToast(`🎉 Terbuka: ${area.name}! Item baru menanti!`);
+              showToast(`🎉 Terbuka: ${area.name}! Item lama tetap di papan & bisa dijual.`);
               renderHeader(); renderBoard(); renderOrders(); renderSelectionBar(); renderUpgradeModal(); saveState();
             }
           });
@@ -1846,6 +1991,78 @@
       renderChain('forest', 'guide-forest');
     }
 
+    function renderProfileModal() {
+      const input = document.getElementById('profile-username-input');
+      if (input) input.value = state.username || 'Petani Kebun';
+      const lvBadge = document.getElementById('profile-level-badge');
+      if (lvBadge) lvBadge.textContent = `Lv.${state.level}`;
+
+      const needed = getXpNeeded(state.level);
+      const pct = Math.min(100, Math.round((state.xp / needed) * 100));
+      const xpText = document.getElementById('profile-xp-text');
+      const xpBar = document.getElementById('profile-xp-bar');
+      if (xpText) xpText.textContent = `${state.xp} / ${needed} XP (${pct}%)`;
+      if (xpBar) xpBar.style.width = `${pct}%`;
+
+      const areaEl = document.getElementById('profile-stat-area');
+      const mergesEl = document.getElementById('profile-stat-merges');
+      const ordersEl = document.getElementById('profile-stat-orders');
+      const fishEl = document.getElementById('profile-stat-fish');
+      const slashEl = document.getElementById('profile-stat-slash');
+      if (areaEl) areaEl.textContent = `${state.areaUnlocked + 1} / ${AREAS.length}`;
+      if (mergesEl) mergesEl.textContent = state.missions?.merges || 0;
+      if (ordersEl) ordersEl.textContent = state.missions?.orders || 0;
+      if (fishEl) fishEl.textContent = `${state.caughtSpecies.length} / ${FISH_SPECIES.length}`;
+      if (slashEl) slashEl.textContent = slashBest;
+
+      checkHiddenBadges();
+      const bCount = document.getElementById('profile-badge-count');
+      const bList = document.getElementById('profile-badges-list');
+      if (bCount) bCount.textContent = `${state.unlockedBadges.length} / ${HIDDEN_BADGES.length}`;
+      if (bList) {
+        bList.innerHTML = '';
+        HIDDEN_BADGES.forEach(b => {
+          const unlocked = state.unlockedBadges.includes(b.id);
+          const row = document.createElement('div');
+          row.className = `flex items-center gap-2.5 p-2 rounded-xl border text-left ${
+            unlocked
+              ? 'bg-amber-50 border-amber-300'
+              : 'bg-stone-100 border-stone-200 opacity-65'
+          }`;
+          row.innerHTML = `
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center text-xl shrink-0 ${unlocked ? 'bg-amber-200 shadow-sm' : 'bg-stone-200 grayscale'}">
+              ${unlocked ? b.icon : '🔒'}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-black ${unlocked ? 'text-amber-950' : 'text-stone-600'} truncate">${unlocked ? b.title : 'Hidden Quest'}</div>
+              <div class="text-[10px] font-semibold ${unlocked ? 'text-amber-800' : 'text-stone-500'} truncate">${unlocked ? b.hint : 'Selesaikan misi rahasia untuk membuka!'}</div>
+            </div>
+            ${unlocked ? '<span class="text-[10px] font-black text-emerald-600 shrink-0">✓</span>' : ''}
+          `;
+          bList.appendChild(row);
+        });
+      }
+    }
+
+    function checkHiddenBadges() {
+      if (!state) return;
+      if (!Array.isArray(state.unlockedBadges)) state.unlockedBadges = [];
+      let newlyUnlocked = false;
+      HIDDEN_BADGES.forEach(b => {
+        if (!state.unlockedBadges.includes(b.id) && b.check()) {
+          state.unlockedBadges.push(b.id);
+          state.gems += b.rewardGems;
+          newlyUnlocked = true;
+          playSound('order');
+          showToast(`🏅 Hidden Badge: ${b.icon} ${b.title}! (+${b.rewardGems}💎)`);
+        }
+      });
+      if (newlyUnlocked) {
+        renderHeader();
+        saveState();
+      }
+    }
+
     // =========================================================
     // MINI-GAMES: MEMORY MATCH, KOLAM PANCING & AQUARIUM
     // =========================================================
@@ -1886,9 +2103,11 @@
 
     // Mini-Game Memory Match
     const MEMORY_EMOJIS = ['🌻', '🍓', '🍄', '🦋', '🌿', '🍉'];
+    const MAX_MEM_WRONGS = 6;
     let memCards = [];
     let memFlipped = [];
     let memMoves = 0;
+    let memWrongs = 0;
     let memMatched = 0;
     let memLocked = false;
 
@@ -1900,6 +2119,7 @@
         .map((emoji, idx) => ({ id: idx, emoji, flipped: false, matched: false }));
       memFlipped = [];
       memMoves = 0;
+      memWrongs = 0;
       memMatched = 0;
       memLocked = false;
       renderMemoryGame();
@@ -1908,8 +2128,10 @@
     function renderMemoryGame() {
       const grid = document.getElementById('memory-grid');
       const movesEl = document.getElementById('mem-moves');
+      const wrongsEl = document.getElementById('mem-wrongs');
       const matchedEl = document.getElementById('mem-matched');
       if (movesEl) movesEl.textContent = memMoves;
+      if (wrongsEl) wrongsEl.textContent = `${memWrongs}/${MAX_MEM_WRONGS}`;
       if (matchedEl) matchedEl.textContent = `${memMatched}/6`;
       if (!grid) return;
 
@@ -1954,389 +2176,32 @@
             state.energy = Math.min(MAX_ENERGY + 50, state.energy + 15);
             state.coins += 40;
             playSound('order');
+            checkHiddenBadges();
             renderHeader();
             saveState();
-            showToast('🎉 Menang Memory Match! +15⚡ +40🪙');
+            showToast('🎉 Menang Memory! +15⚡ +40🪙 • Papan baru dibuka!');
+            setTimeout(() => {
+              initMemoryGame();
+            }, 900);
           }
         } else {
-          setTimeout(() => {
-            memCards[a].flipped = false;
-            memCards[b].flipped = false;
-            memFlipped = [];
-            memLocked = false;
-            renderMemoryGame();
-          }, 650);
+          memWrongs += 1;
+          renderMemoryGame();
+          if (memWrongs >= MAX_MEM_WRONGS) {
+            showToast(`😅 Batas salah ${MAX_MEM_WRONGS}x tercapai! Mengacak ulang...`);
+            setTimeout(() => {
+              initMemoryGame();
+            }, 800);
+          } else {
+            setTimeout(() => {
+              memCards[a].flipped = false;
+              memCards[b].flipped = false;
+              memFlipped = [];
+              memLocked = false;
+              renderMemoryGame();
+            }, 650);
+          }
         }
-      }
-    }
-
-    function createFishSVG(fish, size = 56) {
-      const w = size;
-      const h = Math.round(size * 0.68);
-      const id = 'fg_' + fish.id + '_' + Math.floor(Math.random() * 999999);
-      const c1 = fish.c1 || '#38bdf8';
-      const c2 = fish.c2 || '#0284c7';
-
-      const defs = `
-        <defs>
-          <linearGradient id="${id}" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="${c1}"/>
-            <stop offset="65%" stop-color="${c2}"/>
-            <stop offset="100%" stop-color="#0f172a" stop-opacity="0.35"/>
-          </linearGradient>
-          <radialGradient id="${id}_shine" cx="35%" cy="25%" r="60%">
-            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/>
-            <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-          </radialGradient>
-        </defs>
-      `;
-
-      // Bintang Laut
-      if (fish.id === 'sw_bintang') {
-        return `<svg width="${w}" height="${w}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-          ${defs}
-          <path d="M50 8 L62 35 L92 38 L69 57 L76 87 L50 71 L24 87 L31 57 L8 38 L38 35 Z" fill="url(#${id})" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>
-          <circle cx="42" cy="48" r="3.5" fill="#1e293b"/><circle cx="58" cy="48" r="3.5" fill="#1e293b"/>
-          <circle cx="43.2" cy="46.8" r="1.2" fill="#fff"/><circle cx="59.2" cy="46.8" r="1.2" fill="#fff"/>
-          <path d="M44 58 Q50 64 56 58" stroke="#1e293b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        </svg>`;
-      }
-
-      // Kepiting
-      if (fish.id === 'sw_kepiting') {
-        return `<svg width="${w}" height="${h}" viewBox="0 0 100 68" xmlns="http://www.w3.org/2000/svg">
-          ${defs}
-          <path d="M24 44 L10 56 M32 48 L22 62 M76 44 L90 56 M68 48 L78 62" stroke="${c2}" stroke-width="4.5" stroke-linecap="round"/>
-          <path d="M28 24 C16 14 14 4 25 4 C31 4 34 11 33 18" stroke="${c1}" stroke-width="7" fill="none" stroke-linecap="round"/>
-          <path d="M72 24 C84 14 86 4 75 4 C69 4 66 11 67 18" stroke="${c1}" stroke-width="7" fill="none" stroke-linecap="round"/>
-          <ellipse cx="50" cy="37" rx="28" ry="18" fill="url(#${id})" stroke="#fff" stroke-width="1.5" stroke-opacity="0.35"/>
-          <circle cx="40" cy="33" r="4.5" fill="#fff"/><circle cx="60" cy="33" r="4.5" fill="#fff"/>
-          <circle cx="41" cy="33" r="2.2" fill="#0f172a"/><circle cx="61" cy="33" r="2.2" fill="#0f172a"/>
-          <path d="M42 44 Q50 50 58 44" stroke="#7f1d1d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        </svg>`;
-      }
-
-      // Ubur-ubur
-      if (fish.id === 'sw_ubur') {
-        return `<svg width="${w}" height="${w}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-          ${defs}
-          <path d="M32 52 Q26 74 32 92 M44 54 Q40 78 46 95 M56 54 Q60 78 54 95 M68 52 Q74 74 68 92" stroke="${c1}" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.85"/>
-          <path d="M18 52 C18 20 82 20 82 52 C68 46 58 56 50 50 C42 56 32 46 18 52 Z" fill="url(#${id})" stroke="#f3e8ff" stroke-width="2"/>
-          <ellipse cx="42" cy="34" rx="10" ry="6" fill="url(#${id}_shine)"/>
-          <circle cx="38" cy="40" r="3" fill="#1e1b4b"/><circle cx="62" cy="40" r="3" fill="#1e1b4b"/>
-        </svg>`;
-      }
-
-      // Gurita / Cumi-cumi
-      if (fish.id === 'sw_gurita' || fish.id === 'sw_cumi') {
-        return `<svg width="${w}" height="${h}" viewBox="0 0 100 68" xmlns="http://www.w3.org/2000/svg">
-          ${defs}
-          <path d="M34 44 C20 46 12 58 8 56 M42 46 C32 54 26 64 20 63 M50 47 C48 58 46 66 42 66 M58 46 C64 56 68 64 74 62 M64 44 C76 48 84 56 90 54" stroke="${c2}" stroke-width="5.5" fill="none" stroke-linecap="round"/>
-          <path d="M24 38 C24 12 76 12 76 38 C76 49 62 52 50 50 C38 52 24 49 24 38 Z" fill="url(#${id})"/>
-          <circle cx="40" cy="33" r="5" fill="#fff"/><circle cx="62" cy="33" r="5" fill="#fff"/>
-          <circle cx="41.5" cy="33" r="2.6" fill="#0f172a"/><circle cx="63.5" cy="33" r="2.6" fill="#0f172a"/>
-          <ellipse cx="45" cy="22" rx="14" ry="6" fill="url(#${id}_shine)"/>
-        </svg>`;
-      }
-
-      // Kuda Laut
-      if (fish.id === 'sw_kudalaut') {
-        return `<svg width="${Math.round(w * 0.78)}" height="${w}" viewBox="0 0 80 100" xmlns="http://www.w3.org/2000/svg">
-          ${defs}
-          <path d="M44 14 C56 14 64 22 60 30 L72 33 L60 39 C58 48 48 52 50 62 C52 72 64 76 58 88 C52 96 38 92 38 82 C38 74 44 70 42 60 C38 48 28 42 30 28 C32 18 38 14 44 14 Z" fill="url(#${id})" stroke="#fef08a" stroke-width="1.5"/>
-          <path d="M31 36 L18 32 L22 44 L33 46 Z" fill="${c2}" opacity="0.85"/>
-          <circle cx="52" cy="25" r="3.5" fill="#0f172a"/><circle cx="53" cy="24" r="1.3" fill="#fff"/>
-        </svg>`;
-      }
-
-      // Kura-kura & Penyu Laut
-      if (fish.id === 'fw_kura' || fish.id === 'sw_penyu') {
-        return `<svg width="${w}" height="${h}" viewBox="0 0 100 68" xmlns="http://www.w3.org/2000/svg">
-          ${defs}
-          <path d="M34 44 L22 58 L32 60 L44 46 Z M62 44 L74 58 L64 60 L54 46 Z" fill="${c2}"/>
-          <path d="M74 28 C88 24 96 30 94 38 C92 44 82 44 74 40 Z" fill="${c1}"/>
-          <path d="M22 42 C22 16 78 16 78 42 Z" fill="url(#${id})" stroke="#dcfce7" stroke-width="2"/>
-          <path d="M38 22 L50 32 L62 22 M50 32 L50 42" stroke="#ffffff" stroke-width="1.6" stroke-opacity="0.45" fill="none"/>
-          <circle cx="85" cy="33" r="2.6" fill="#0f172a"/><circle cx="85.8" cy="32.2" r="1" fill="#fff"/>
-        </svg>`;
-      }
-
-      // Ikan Pari
-      if (fish.id === 'sw_pari') {
-        return `<svg width="${w}" height="${h}" viewBox="0 0 100 68" xmlns="http://www.w3.org/2000/svg">
-          ${defs}
-          <path d="M18 36 Q6 40 2 56" stroke="${c2}" stroke-width="3" fill="none" stroke-linecap="round"/>
-          <path d="M16 36 C34 14 66 12 92 34 C76 52 46 56 16 36 Z" fill="url(#${id})" stroke="#bfdbfe" stroke-width="1.5"/>
-          <ellipse cx="56" cy="28" rx="16" ry="7" fill="url(#${id}_shine)"/>
-          <circle cx="74" cy="31" r="3" fill="#0f172a"/><circle cx="75" cy="30" r="1" fill="#fff"/>
-        </svg>`;
-      }
-
-      // Orca (Epik)
-      if (fish.id === 'sw_orca') {
-        return `<svg width="${w}" height="${h}" viewBox="0 0 108 68" xmlns="http://www.w3.org/2000/svg">
-          ${defs}
-          <path d="M22 34 L3 14 L12 34 L3 54 Z" fill="#0f172a"/>
-          <path d="M46 18 L58 2 L70 22 Z" fill="#0f172a"/>
-          <path d="M18 36 C28 14 78 12 102 34 C86 55 44 56 18 36 Z" fill="#0f172a"/>
-          <path d="M36 43 C54 54 82 50 99 37 C84 42 58 43 36 43 Z" fill="#f8fafc"/>
-          <ellipse cx="76" cy="26" rx="7" ry="3.6" fill="#f8fafc" transform="rotate(-14 76 26)"/>
-          <path d="M52 34 L62 46 L70 36 Z" fill="#1e293b" opacity="0.4"/>
-          <circle cx="88" cy="32" r="2.6" fill="#ffffff"/><circle cx="88.6" cy="32" r="1.4" fill="#0f172a"/>
-        </svg>`;
-      }
-
-      // Megalodon, Hiu Mini & Paus Biru
-      if (fish.id === 'sw_megalodon' || fish.id === 'sw_hiu' || fish.id === 'sw_paus') {
-        const isMega = fish.id === 'sw_megalodon';
-        const bodyFill = isMega ? `url(#${id})` : (fish.id === 'sw_paus' ? '#2563eb' : '#64748b');
-        return `<svg width="${w}" height="${h}" viewBox="0 0 112 68" xmlns="http://www.w3.org/2000/svg">
-          ${defs}
-          <path d="M24 35 L4 12 L13 35 L4 56 Z" fill="${c2}"/>
-          <path d="M52 20 L63 4 L74 23 Z" fill="${c1}"/>
-          <path d="M62 41 L46 58 L68 47 Z" fill="${c2}"/>
-          <path d="M18 36 C32 14 82 14 106 36 C86 55 38 56 18 36 Z" fill="${bodyFill}"/>
-          <path d="M40 43 C62 53 88 49 104 38 C82 44 58 44 40 43 Z" fill="#e2e8f0" opacity="0.88"/>
-          ${isMega ? `<path d="M84 41 L88 46 L92 41 L96 46 L100 40" stroke="#ffffff" stroke-width="2" fill="none"/>` : ''}
-          <path d="M76 29 L75 39 M80 29 L79 39" stroke="#0f172a" stroke-width="1.8" opacity="0.55"/>
-          <circle cx="93" cy="32" r="2.8" fill="#0f172a"/><circle cx="94" cy="31" r="1" fill="#fff"/>
-        </svg>`;
-      }
-
-      // Naga Air (Legendaris)
-      if (fish.id === 'fw_naga') {
-        return `<svg width="${w}" height="${h}" viewBox="0 0 112 68" xmlns="http://www.w3.org/2000/svg">
-          ${defs}
-          <path d="M8 42 Q26 18 46 36 T88 30" stroke="url(#${id})" stroke-width="15" fill="none" stroke-linecap="round"/>
-          <path d="M26 24 L18 10 M46 34 L38 18 M68 32 L62 16" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
-          <path d="M84 22 L104 16 L98 30 L107 38 L86 38 Z" fill="#a855f7" stroke="#fef08a" stroke-width="1.6"/>
-          <circle cx="94" cy="28" r="3" fill="#fef08a"/><circle cx="95" cy="28" r="1.4" fill="#0f172a"/>
-        </svg>`;
-      }
-
-      // Ikan Klasik (Mas, Koi, Cupang, Lele, Nila, Guppy, Gurame, Patin, Belut, Arwana, Arapaima, Badut, Marlin, Lumba-lumba)
-      const isBetta = fish.id === 'fw_cupang';
-      const isEel = fish.id === 'fw_belut';
-      const isKoi = fish.id === 'fw_koi';
-      const isNemo = fish.id === 'sw_nemo';
-
-      return `<svg width="${w}" height="${h}" viewBox="0 0 108 68" xmlns="http://www.w3.org/2000/svg">
-        ${defs}
-        <path d="${isBetta ? 'M28 34 C12 4 2 20 12 34 C2 48 12 64 28 34 Z' : 'M24 34 L6 16 L12 34 L6 52 Z'}" fill="${c2}" opacity="0.92"/>
-        <path d="M44 19 L56 6 L68 21 Z" fill="${c1}" opacity="0.9"/>
-        <path d="M56 42 L43 56 L66 47 Z" fill="${c2}" opacity="0.82"/>
-        <ellipse cx="58" cy="34" rx="${isEel ? 38 : 33}" ry="${isEel ? 10 : 17}" fill="url(#${id})"/>
-        ${isKoi ? `<ellipse cx="56" cy="27" rx="11" ry="6" fill="#ef4444" opacity="0.85"/><ellipse cx="70" cy="38" rx="8" ry="5" fill="#f97316" opacity="0.8"/>` : ''}
-        ${isNemo ? `<path d="M46 19 Q52 34 46 49 M68 20 Q74 34 68 48" stroke="#ffffff" stroke-width="5.5" fill="none" stroke-linecap="round"/>` : ''}
-        <ellipse cx="60" cy="24" rx="16" ry="5.5" fill="url(#${id}_shine)"/>
-        <path d="M74 28 Q71 34 74 40" stroke="#0f172a" stroke-width="1.8" opacity="0.4" fill="none"/>
-        <circle cx="81" cy="30" r="3.4" fill="#ffffff"/><circle cx="82.2" cy="30" r="2" fill="#0f172a"/><circle cx="83" cy="29" r="0.8" fill="#ffffff"/>
-      </svg>`;
-    }
-
-    function spawnRipple(xPct = 50, yPct = 56) {
-      const layer = document.getElementById('pond-ripples');
-      if (!layer) return;
-      const r = document.createElement('div');
-      r.className = 'pond-ripple';
-      r.style.left = xPct + '%';
-      r.style.top = yPct + '%';
-      layer.appendChild(r);
-      setTimeout(() => r.remove(), 1150);
-    }
-
-    function renderBubbles() {
-      const layer = document.getElementById('pond-bubbles');
-      if (!layer || layer.children.length > 0) return;
-      for (let i = 0; i < 8; i++) {
-        const b = document.createElement('div');
-        b.className = 'bubble';
-        const s = 5 + Math.random() * 7;
-        b.style.width = s + 'px'; b.style.height = s + 'px';
-        b.style.left = (10 + Math.random() * 80) + '%';
-        b.style.animationDuration = (4 + Math.random() * 4) + 's';
-        b.style.animationDelay = (Math.random() * 3) + 's';
-        layer.appendChild(b);
-      }
-    }
-
-    function getPondHunger() {
-      if (state.caughtSpecies.length === 0) return 100;
-      const elapsed = Date.now() - (state.pondLastFed || Date.now());
-      return Math.max(0, Math.round(100 - (elapsed / HUNGER_DECAY_MS) * 100));
-    }
-
-    function checkPondStarvation() {
-      if (state.caughtSpecies.length > 0 && getPondHunger() <= 0) {
-        state.caughtSpecies = [];
-        saveState();
-        showToast('😢 Ikan di kolam mati karena kelaparan!');
-        renderPond();
-      }
-    }
-
-    function updatePondHungerUI() {
-      const hunger = getPondHunger();
-      const aqBar = document.getElementById('aq-hunger-bar');
-      const aqTxt = document.getElementById('aq-hunger-text');
-      const cls = `h-full transition-all duration-300 ${hunger > 60 ? 'bg-emerald-500' : hunger > 20 ? 'bg-amber-500' : 'bg-rose-600'}`;
-      const txtCls = `font-bold ${hunger > 60 ? 'text-emerald-600' : hunger > 20 ? 'text-amber-600' : 'text-rose-600'}`;
-      const label = hunger > 60 ? `${hunger}% (Kenyang)` : hunger > 20 ? `${hunger}% (Lapar)` : `${hunger}% (Lemas & Murung 😢)`;
-
-      if (aqBar) { aqBar.style.width = hunger + '%'; aqBar.className = cls; }
-      if (aqTxt) { aqTxt.textContent = label; aqTxt.className = txtCls; }
-    }
-
-    function renderPond() {
-      checkPondStarvation();
-      renderBubbles();
-
-      const isFresh = state.habitat === 'fresh';
-      const pondBox = document.getElementById('pond-box');
-      const btnFresh = document.getElementById('btn-habitat-fresh');
-      const btnSalt = document.getElementById('btn-habitat-salt');
-      if (pondBox) pondBox.className = `relative w-full h-64 rounded-3xl overflow-hidden ${isFresh ? 'pond-fresh' : 'pond-salt'} border-4 border-white shadow-inner`;
-      if (btnFresh) btnFresh.className = `py-1.5 rounded-xl text-xs font-bold ${isFresh ? 'bg-emerald-600 text-white shadow' : 'bg-stone-200 text-stone-700'}`;
-      if (btnSalt) btnSalt.className = `py-1.5 rounded-xl text-xs font-bold ${!isFresh ? 'bg-sky-600 text-white shadow' : 'bg-stone-200 text-stone-700'}`;
-
-      const rodSel = document.getElementById('rod-selector');
-      if (rodSel) {
-        rodSel.innerHTML = '';
-        RODS.forEach(r => {
-          const owned = state.ownedRods.includes(r.id);
-          const active = state.equippedRod === r.id;
-          const btn = document.createElement('button');
-          btn.className = `w-full text-left px-2 py-1 rounded-lg text-[10px] font-bold border flex items-center justify-between ${active ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-stone-50 text-stone-800 border-stone-200'}`;
-          btn.innerHTML = `<span>${r.name}</span><span>${owned ? (active ? '✓' : 'Pakai') : r.price + '🪙'}</span>`;
-          btn.addEventListener('click', () => {
-            if (!owned) {
-              if (state.coins < r.price) return showToast(`🪙 Butuh ${r.price} koin!`);
-              state.coins -= r.price;
-              state.ownedRods.push(r.id);
-              playSound('coin');
-              showToast(`🥢 Membeli ${r.name}!`);
-            }
-            state.equippedRod = r.id;
-            renderHeader(); renderPond(); saveState();
-          });
-          rodSel.appendChild(btn);
-        });
-      }
-
-      const baitSel = document.getElementById('bait-selector');
-      if (baitSel) {
-        baitSel.innerHTML = '';
-        BAITS.forEach(b => {
-          const active = state.equippedBait === b.id;
-          const btn = document.createElement('button');
-          btn.className = `w-full text-left px-2 py-1 rounded-lg text-[10px] font-bold border flex items-center justify-between ${active ? 'bg-amber-500 text-white border-amber-600' : 'bg-stone-50 text-stone-800 border-stone-200'}`;
-          btn.innerHTML = `<span>${b.name}</span><span>${b.price}🪙</span>`;
-          btn.addEventListener('click', () => {
-            state.equippedBait = b.id;
-            renderPond(); saveState();
-          });
-          baitSel.appendChild(btn);
-        });
-      }
-
-      const pool = FISH_SPECIES.filter(f => f.habitat === state.habitat);
-      const caughtInPool = pool.filter(f => state.caughtSpecies.includes(f.id));
-      const titleEl = document.getElementById('collection-title');
-      const countEl = document.getElementById('collection-count');
-      if (titleEl) titleEl.textContent = isFresh ? 'Koleksi Air Tawar' : 'Koleksi Air Laut';
-      if (countEl) countEl.textContent = `${caughtInPool.length}/${pool.length}`;
-
-      const grid = document.getElementById('pond-collection-grid');
-      if (grid) {
-        grid.innerHTML = '';
-        pool.forEach(f => {
-          const got = state.caughtSpecies.includes(f.id);
-          const cell = document.createElement('div');
-          cell.className = `rounded-xl p-1 border flex flex-col items-center justify-center ${got ? 'bg-emerald-50 border-emerald-300' : 'bg-stone-100 border-stone-200 opacity-60'}`;
-          cell.innerHTML = `
-            <div class="h-8 flex items-center justify-center ${got ? '' : 'grayscale brightness-50'}">${createFishSVG(f, 40)}</div>
-            <div class="text-[8px] font-bold truncate w-full text-center text-stone-700">${got ? f.name : '???'}</div>
-          `;
-          grid.appendChild(cell);
-        });
-      }
-
-      const fishLayer = document.getElementById('pond-fish-layer');
-      if (fishLayer) {
-        fishLayer.innerHTML = '';
-        const isWeak = getPondHunger() <= 20;
-        caughtInPool.slice(0, 6).forEach((f, i) => {
-          const d = document.createElement('div');
-          d.className = `pond-fish ${isWeak ? 'fish-weak' : ''}`;
-          d.style.top = (18 + i * 12) + '%';
-          const baseDur = 12 + i * 1.5;
-          d.style.animation = `${i % 2 === 0 ? 'swimRight' : 'swimLeft'} ${isWeak ? baseDur * 2.1 : baseDur}s linear infinite`;
-          d.style.animationDelay = `-${i * 2}s`;
-          d.innerHTML = `${isWeak ? '<span class="fish-mood-badge">😢</span>' : ''}${createFishSVG(f, getAquariumFishSize(f) * 0.72)}`;
-          fishLayer.appendChild(d);
-        });
-      }
-    }
-
-    function getAquariumFishSize(fish) {
-      if (fish.id === 'sw_megalodon' || fish.id === 'sw_paus' || fish.id === 'fw_naga') return 82;
-      if (fish.id === 'sw_orca' || fish.id === 'fw_arapaima') return 74;
-      if (fish.rarity === 'Epik') return 62;
-      if (fish.rarity === 'Langka') return 54;
-      return 46;
-    }
-
-    function renderAquarium() {
-      updatePondHungerUI();
-      const caughtFish = FISH_SPECIES.filter(f => state.caughtSpecies.includes(f.id));
-      const badge = document.getElementById('aq-total-badge');
-      if (badge) badge.textContent = `${caughtFish.length}/${FISH_SPECIES.length}`;
-
-      const emptyEl = document.getElementById('aquarium-empty');
-      if (emptyEl) emptyEl.classList.toggle('hidden', caughtFish.length > 0);
-
-      const layer = document.getElementById('aquarium-fish-layer');
-      if (layer) {
-        layer.innerHTML = '';
-        const isWeak = getPondHunger() <= 20;
-        caughtFish.forEach((f, i) => {
-          const d = document.createElement('div');
-          d.className = `pond-fish ${isWeak ? 'fish-weak' : ''}`;
-          const topPct = 14 + ((i * 19) % 62);
-          const dir = i % 2 === 0 ? 'swimRight' : 'swimLeft';
-          const baseDur = Math.max(8, 17 - (getAquariumFishSize(f) - 46) * 0.14) + (i % 4) * 1.4;
-          d.style.top = topPct + '%';
-          d.style.animation = `${dir} ${isWeak ? baseDur * 2.1 : baseDur}s linear infinite`;
-          d.style.animationDelay = `-${(i * 2.3) % 10}s`;
-          d.innerHTML = `${isWeak ? '<span class="fish-mood-badge">😢</span>' : ''}${createFishSVG(f, getAquariumFishSize(f))}`;
-          layer.appendChild(d);
-        });
-      }
-
-      const listEl = document.getElementById('aquarium-list');
-      if (listEl) {
-        listEl.innerHTML = '';
-        if (caughtFish.length === 0) {
-          listEl.innerHTML = `<div class="col-span-3 text-[11px] text-stone-500 text-center py-3">Belum ada ikan tangkapan.</div>`;
-          return;
-        }
-        caughtFish.forEach(f => {
-          const rarityColor = f.rarity === 'Legendaris'
-            ? 'text-amber-600'
-            : f.rarity === 'Epik'
-              ? 'text-purple-600'
-              : f.rarity === 'Langka'
-                ? 'text-sky-600'
-                : 'text-emerald-700';
-          const card = document.createElement('div');
-          card.className = 'rounded-xl p-1.5 bg-sky-50 border border-sky-200 flex flex-col items-center text-center';
-          card.innerHTML = `
-            <div class="h-10 flex items-center justify-center">${createFishSVG(f, 52)}</div>
-            <div class="text-[10px] font-black text-stone-800 truncate w-full">${f.name}</div>
-            <div class="text-[9px] font-bold ${rarityColor}">${f.rarity}</div>
-          `;
-          listEl.appendChild(card);
-        });
       }
     }
 
@@ -2347,12 +2212,19 @@
       const line = document.getElementById('fishing-line');
       const bobber = document.getElementById('fishing-bobber');
       const badge = document.getElementById('bite-badge');
+      const bait = BAITS.find(b => b.id === state.equippedBait) || BAITS[0];
 
       if (fishingPhase === 'idle') {
-        const bait = BAITS.find(b => b.id === state.equippedBait) || BAITS[0];
-        if (state.coins < bait.price) return showToast(`🪙 Butuh ${bait.price} koin untuk umpan ${bait.name}!`);
+        if (state.coins < bait.price) {
+          return showToast(`🪙 Koin tidak cukup untuk umpan ${bait.name} (${bait.price}🪙)!`);
+        }
         state.coins -= bait.price;
-        renderHeader(); saveState();
+        playSound('spawn');
+        renderHeader();
+        saveState();
+        showToast(`🪱 Memakai ${bait.name} (-${bait.price}🪙)`);
+        const btnRect = btn.getBoundingClientRect();
+        spawnFloatingText(btnRect.left + btnRect.width / 2, btnRect.top, `-${bait.price}🪙`, '#fda4af');
 
         fishingPhase = 'casting';
         btn.textContent = '⏳ Menunggu Sambaran...';
@@ -2404,13 +2276,429 @@
       if (badge) badge.classList.add('hidden');
     }
 
+    function feedPondFish() {
+      if (state.caughtSpecies.length === 0) return showToast('Belum ada ikan di Aquarium!');
+      if (getPondHunger() >= 100) return showToast('Ikan masih kenyang!');
+      if (state.energy < FEED_ENERGY_COST) return showToast(`Butuh ${FEED_ENERGY_COST}⚡ untuk memberi makan!`);
+      if (state.coins < FEED_COIN_COST) return showToast(`Butuh ${FEED_COIN_COST}🪙 untuk memberi makan!`);
+      state.energy -= FEED_ENERGY_COST;
+      state.coins -= FEED_COIN_COST;
+      state.pondLastFed = Date.now();
+      playSound('order');
+      renderHeader();
+      renderPond();
+      renderAquarium();
+      saveState();
+      showToast('🍞 Semua ikan kembali kenyang & ceria!');
+    }
+
+    let _fishSvgUid = 0;
+    function createFishSVG(fish, size = 56) {
+      const c1 = fish?.c1 || '#38bdf8';
+      const c2 = fish?.c2 || '#0284c7';
+      const id = fish?.id || 'generic';
+      const gid = `fg_${id}_${++_fishSvgUid}`;
+      const w = size;
+      const h = Math.round(size * 0.65);
+
+      const wrap = (body) => `<svg viewBox="0 0 84 54" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${c1}"/>
+            <stop offset="100%" stop-color="${c2}"/>
+          </linearGradient>
+        </defs>
+        ${body}
+      </svg>`;
+
+      // Hiu, Orca & Megalodon
+      if (id === 'sw_hiu' || id === 'sw_megalodon' || id === 'sw_orca') {
+        const isOrca = id === 'sw_orca';
+        return wrap(`
+          <polygon points="16,27 2,12 8,27 2,42" fill="${c2}"/>
+          <path d="M36,16 L46,3 L50,18 Z" fill="${c2}"/>
+          <path d="M14,27 C24,14 58,12 78,27 C60,40 24,40 14,27 Z" fill="url(#${gid})"/>
+          <path d="M24,31 C40,38 60,36 74,28 C60,33 40,33 24,31 Z" fill="#ffffff" opacity="${isOrca ? 0.95 : 0.75}"/>
+          ${isOrca ? '<ellipse cx="58" cy="21" rx="6" ry="3" fill="#ffffff" transform="rotate(-12 58 21)"/>' : ''}
+          <circle cx="66" cy="24" r="2.6" fill="#ffffff"/>
+          <circle cx="66.8" cy="24" r="1.4" fill="#0f172a"/>
+          ${!isOrca ? '<path d="M62,31 L65,33 L68,31 L71,33" stroke="#ffffff" stroke-width="1.3" fill="none"/>' : ''}
+        `);
+      }
+
+      // Paus Biru
+      if (id === 'sw_paus') {
+        return wrap(`
+          <path d="M14,28 Q2,18 4,14 Q10,22 18,24 Q10,28 4,36 Q2,32 14,28 Z" fill="${c2}"/>
+          <path d="M14,28 C20,10 62,8 78,26 C74,40 34,42 14,28 Z" fill="url(#${gid})"/>
+          <path d="M32,33 C48,39 66,37 74,28 C62,33 44,33 32,33 Z" fill="#e0f2fe"/>
+          <path d="M66,14 Q64,6 60,5 M69,14 Q71,6 75,5" stroke="#bae6fd" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <circle cx="66" cy="25" r="2.8" fill="#ffffff"/>
+          <circle cx="66.8" cy="25" r="1.5" fill="#0f172a"/>
+        `);
+      }
+
+      // Gurita & Cumi-cumi
+      if (id === 'sw_gurita' || id === 'sw_cumi') {
+        return wrap(`
+          <path d="M26,34 Q18,46 12,42 M34,36 Q30,50 24,48 M42,36 Q42,52 48,48 M50,36 Q56,50 62,46 M58,34 Q68,46 72,40" stroke="${c2}" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+          <ellipse cx="42" cy="22" rx="${id === 'sw_cumi' ? 20 : 18}" ry="${id === 'sw_cumi' ? 14 : 16}" fill="url(#${gid})"/>
+          <circle cx="35" cy="24" r="3.4" fill="#ffffff"/><circle cx="35.6" cy="24" r="1.8" fill="#0f172a"/>
+          <circle cx="49" cy="24" r="3.4" fill="#ffffff"/><circle cx="49.6" cy="24" r="1.8" fill="#0f172a"/>
+        `);
+      }
+
+      // Ubur-ubur
+      if (id === 'sw_ubur') {
+        return wrap(`
+          <path d="M28,28 Q24,40 28,48 M36,28 Q34,42 38,50 M46,28 Q48,42 44,50 M54,28 Q58,40 54,48" stroke="${c1}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+          <path d="M22,28 C22,8 62,8 62,28 Z" fill="url(#${gid})" opacity="0.92"/>
+          <ellipse cx="42" cy="28" rx="20" ry="4" fill="${c2}" opacity="0.6"/>
+          <circle cx="34" cy="18" r="2.2" fill="#ffffff" opacity="0.6"/>
+          <circle cx="46" cy="15" r="3" fill="#ffffff" opacity="0.45"/>
+        `);
+      }
+
+      // Kura-kura & Penyu Laut
+      if (id === 'fw_kura' || id === 'sw_penyu') {
+        return wrap(`
+          <ellipse cx="28" cy="40" rx="8" ry="4" fill="${c2}" transform="rotate(-20 28 40)"/>
+          <ellipse cx="52" cy="40" rx="8" ry="4" fill="${c2}" transform="rotate(20 52 40)"/>
+          <ellipse cx="64" cy="26" rx="9" ry="7" fill="${c1}"/>
+          <circle cx="67" cy="24" r="2.3" fill="#ffffff"/><circle cx="67.8" cy="24" r="1.2" fill="#0f172a"/>
+          <path d="M18,32 C18,12 60,12 60,32 Z" fill="url(#${gid})" stroke="${c2}" stroke-width="2"/>
+          <path d="M30,17 L34,30 M46,17 L44,30 M24,25 L54,25" stroke="${c2}" stroke-width="1.6" opacity="0.55"/>
+        `);
+      }
+
+      // Bintang Laut
+      if (id === 'sw_bintang') {
+        return wrap(`
+          <polygon points="42,5 50,20 67,22 54,34 58,50 42,41 26,50 30,34 17,22 34,20" fill="url(#${gid})" stroke="${c2}" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="38" cy="26" r="2" fill="#0f172a"/><circle cx="46" cy="26" r="2" fill="#0f172a"/>
+          <path d="M39,31 Q42,34 45,31" stroke="#0f172a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        `);
+      }
+
+      // Kepiting
+      if (id === 'sw_kepiting') {
+        return wrap(`
+          <path d="M22,22 Q12,10 20,8 Q26,14 26,20" fill="${c1}" stroke="${c2}" stroke-width="1.8"/>
+          <path d="M62,22 Q72,10 64,8 Q58,14 58,20" fill="${c1}" stroke="${c2}" stroke-width="1.8"/>
+          <path d="M22,34 L12,40 M24,38 L16,46 M62,34 L72,40 M60,38 L68,46" stroke="${c2}" stroke-width="3" stroke-linecap="round"/>
+          <ellipse cx="42" cy="30" rx="20" ry="13" fill="url(#${gid})"/>
+          <circle cx="35" cy="21" r="3" fill="#ffffff"/><circle cx="35" cy="21" r="1.5" fill="#0f172a"/>
+          <circle cx="49" cy="21" r="3" fill="#ffffff"/><circle cx="49" cy="21" r="1.5" fill="#0f172a"/>
+        `);
+      }
+
+      // Ikan Pari
+      if (id === 'sw_pari') {
+        return wrap(`
+          <path d="M22,28 Q8,30 2,26" stroke="${c2}" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <polygon points="18,28 44,6 76,28 44,48" fill="url(#${gid})" stroke="${c2}" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle cx="60" cy="24" r="2.6" fill="#ffffff"/><circle cx="61" cy="24" r="1.3" fill="#0f172a"/>
+          <circle cx="60" cy="32" r="2.6" fill="#ffffff"/><circle cx="61" cy="32" r="1.3" fill="#0f172a"/>
+        `);
+      }
+
+      // Naga Air & Belut
+      if (id === 'fw_naga' || id === 'fw_belut') {
+        return wrap(`
+          <path d="M6,34 Q18,16 32,28 T58,26 T76,22" stroke="url(#${gid})" stroke-width="11" fill="none" stroke-linecap="round"/>
+          <path d="M6,34 Q18,16 32,28 T58,26" stroke="#fde047" stroke-width="2" fill="none" stroke-dasharray="4 4" opacity="${id === 'fw_naga' ? 0.9 : 0}"/>
+          <circle cx="72" cy="22" r="7" fill="${c1}"/>
+          <circle cx="74" cy="20" r="2.2" fill="#ffffff"/><circle cx="74.8" cy="20" r="1.2" fill="#0f172a"/>
+        `);
+      }
+
+      // Bentuk default ikan umum (Mas, Nila, Lele, Koi, Cupang, Badut, dll.) dengan sirip & motif
+      return wrap(`
+        <polygon points="20,27 3,12 9,27 3,42" fill="${c2}"/>
+        <path d="M36,12 Q46,2 56,14" fill="${c1}" opacity="0.92"/>
+        <path d="M38,40 Q48,49 56,39" fill="${c2}" opacity="0.92"/>
+        <ellipse cx="46" cy="27" rx="26" ry="15" fill="url(#${gid})"/>
+        <path d="M38,14 Q42,27 38,40 M48,13 Q52,27 48,41" stroke="#ffffff" stroke-width="2.2" fill="none" opacity="${id === 'sw_nemo' || id === 'fw_koi' ? 0.85 : 0.2}"/>
+        <path d="M38,27 Q32,24 30,27 Q32,30 38,27 Z" fill="${c2}" opacity="0.75"/>
+        <circle cx="60" cy="23" r="3.6" fill="#ffffff"/>
+        <circle cx="61.2" cy="23" r="1.9" fill="#0f172a"/>
+        <path d="M70,29 Q66,32 63,30" stroke="#0f172a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      `);
+    }
+
+    function getPondHunger() {
+      if (!state || state.caughtSpecies.length === 0) return 100;
+      const lastFed = state.pondLastFed || Date.now();
+      const elapsed = Math.max(0, Date.now() - lastFed);
+      const pct = Math.max(0, 100 - (elapsed / HUNGER_DECAY_MS) * 100);
+      return Math.round(pct);
+    }
+
+    function checkPondStarvation() {
+      if (!state || state.caughtSpecies.length === 0) return;
+      if (getPondHunger() <= 0) {
+        state.caughtSpecies = [];
+        state.pondLastFed = Date.now();
+        saveState();
+        showToast('💀 Ikan di Aquarium mati kelaparan! Pancing lagi yuk.');
+        renderPond();
+        renderAquarium();
+      }
+    }
+
+    function updatePondHungerUI() {
+      const hunger = getPondHunger();
+      const textEl = document.getElementById('aq-hunger-text');
+      const barEl = document.getElementById('aq-hunger-bar');
+      if (textEl) {
+        const label = state.caughtSpecies.length === 0
+          ? 'Kosong'
+          : hunger <= 20 ? 'Lemas 😢' : hunger <= 50 ? 'Lapar' : 'Kenyang';
+        textEl.textContent = `${hunger}% (${label})`;
+        textEl.className = `font-bold ${hunger <= 20 ? 'text-rose-600' : hunger <= 50 ? 'text-amber-600' : 'text-emerald-600'}`;
+      }
+      if (barEl) {
+        barEl.style.width = `${hunger}%`;
+        barEl.className = `h-full transition-all duration-300 ${hunger <= 20 ? 'bg-rose-500' : hunger <= 50 ? 'bg-amber-400' : 'bg-emerald-500'}`;
+      }
+    }
+
+    function spawnRipple(leftPct = 50, topPct = 56) {
+      const layer = document.getElementById('pond-ripples');
+      if (!layer) return;
+      const rip = document.createElement('div');
+      rip.className = 'pond-ripple';
+      rip.style.left = `${leftPct}%`;
+      rip.style.top = `${topPct}%`;
+      layer.appendChild(rip);
+      setTimeout(() => rip.remove(), 1150);
+    }
+
+    function renderPond() {
+      const pondBox = document.getElementById('pond-box');
+      const btnFresh = document.getElementById('btn-habitat-fresh');
+      const btnSalt = document.getElementById('btn-habitat-salt');
+      const lilypads = document.getElementById('pond-lilypads');
+      const isSalt = state.habitat === 'salt';
+
+      if (pondBox) {
+        pondBox.classList.toggle('pond-fresh', !isSalt);
+        pondBox.classList.toggle('pond-salt', isSalt);
+      }
+      if (btnFresh) {
+        btnFresh.className = !isSalt
+          ? 'py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow'
+          : 'py-1.5 rounded-xl text-xs font-bold bg-stone-200 text-stone-700';
+      }
+      if (btnSalt) {
+        btnSalt.className = isSalt
+          ? 'py-1.5 rounded-xl text-xs font-bold bg-sky-600 text-white shadow'
+          : 'py-1.5 rounded-xl text-xs font-bold bg-stone-200 text-stone-700';
+      }
+      if (lilypads) lilypads.textContent = isSalt ? '🪸' : '🍃';
+
+      // Gelembung air
+      const bubbleLayer = document.getElementById('pond-bubbles');
+      if (bubbleLayer && bubbleLayer.childElementCount === 0) {
+        for (let i = 0; i < 8; i++) {
+          const b = document.createElement('div');
+          b.className = 'bubble';
+          const sz = 5 + Math.random() * 7;
+          b.style.width = `${sz}px`;
+          b.style.height = `${sz}px`;
+          b.style.left = `${10 + Math.random() * 80}%`;
+          b.style.animationDuration = `${3 + Math.random() * 3.5}s`;
+          b.style.animationDelay = `${Math.random() * 3}s`;
+          bubbleLayer.appendChild(b);
+        }
+      }
+
+      // Ikan berenang di kolam
+      const fishLayer = document.getElementById('pond-fish-layer');
+      if (fishLayer) {
+        fishLayer.innerHTML = '';
+        const hunger = getPondHunger();
+        const isWeak = state.caughtSpecies.length > 0 && hunger <= 20;
+        const pool = FISH_SPECIES.filter(f => f.habitat === state.habitat).slice(0, 5);
+        pool.forEach((f, idx) => {
+          const dirRight = idx % 2 === 0;
+          const wrap = document.createElement('div');
+          wrap.className = `pond-fish ${isWeak ? 'fish-weak' : ''}`;
+          wrap.style.top = `${26 + idx * 13}%`;
+          wrap.style.animation = `${dirRight ? 'swimRight' : 'swimLeft'} ${(isWeak ? 18 : 10) + idx * 1.5}s linear infinite`;
+          wrap.style.animationDelay = `${-idx * 2.2}s`;
+          wrap.innerHTML = `${isWeak ? '<span class="fish-mood-badge">😢</span>' : ''}${createFishSVG(f, 46 + (idx % 2) * 8)}`;
+          fishLayer.appendChild(wrap);
+        });
+      }
+
+      // Pemilih Alat Pancing
+      const rodEl = document.getElementById('rod-selector');
+      if (rodEl) {
+        rodEl.innerHTML = '';
+        RODS.forEach(r => {
+          const owned = state.ownedRods.includes(r.id);
+          const active = state.equippedRod === r.id;
+          const btn = document.createElement('button');
+          btn.className = `px-2 py-1 rounded-lg text-[10px] font-bold border flex items-center justify-between ${
+            active ? 'bg-amber-500 text-white border-amber-600' : 'bg-stone-50 text-stone-800 border-stone-200'
+          }`;
+          btn.innerHTML = `<span>${r.name}</span><span>${owned ? (active ? '✓' : 'Pakai') : r.price + '🪙'}</span>`;
+          btn.addEventListener('click', () => {
+            if (!owned) {
+              if (state.coins < r.price) return showToast(`🪙 Butuh ${r.price} koin untuk ${r.name}!`);
+              state.coins -= r.price;
+              state.ownedRods.push(r.id);
+              playSound('coin');
+              showToast(`🎣 Membeli ${r.name}!`);
+            }
+            state.equippedRod = r.id;
+            renderHeader();
+            renderPond();
+            saveState();
+          });
+          rodEl.appendChild(btn);
+        });
+      }
+
+      // Pemilih Umpan
+      const baitEl = document.getElementById('bait-selector');
+      if (baitEl) {
+        baitEl.innerHTML = '';
+        BAITS.forEach(b => {
+          const active = state.equippedBait === b.id;
+          const btn = document.createElement('button');
+          btn.className = `px-2 py-1 rounded-lg text-[10px] font-bold border flex items-center justify-between ${
+            active ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-stone-50 text-stone-800 border-stone-200'
+          }`;
+          btn.innerHTML = `<span>${b.name}</span><span>${b.price}🪙</span>`;
+          btn.addEventListener('click', () => {
+            state.equippedBait = b.id;
+            renderPond();
+            saveState();
+          });
+          baitEl.appendChild(btn);
+        });
+      }
+
+      // Grid Koleksi Ikan per Habitat
+      const colTitle = document.getElementById('collection-title');
+      const colCount = document.getElementById('collection-count');
+      const colGrid = document.getElementById('pond-collection-grid');
+      const habitatFish = FISH_SPECIES.filter(f => f.habitat === state.habitat);
+      const caughtInHabitat = habitatFish.filter(f => state.caughtSpecies.includes(f.id));
+      if (colTitle) colTitle.textContent = isSalt ? 'Koleksi Air Laut' : 'Koleksi Air Tawar';
+      if (colCount) colCount.textContent = `${caughtInHabitat.length}/${habitatFish.length}`;
+      if (colGrid) {
+        colGrid.innerHTML = '';
+        habitatFish.forEach(f => {
+          const owned = state.caughtSpecies.includes(f.id);
+          const card = document.createElement('div');
+          card.className = `rounded-xl p-1 flex flex-col items-center justify-center text-center border ${
+            owned ? 'bg-emerald-50 border-emerald-300' : 'bg-stone-100 border-stone-200 opacity-50'
+          }`;
+          card.innerHTML = `
+            <div class="h-8 flex items-center justify-center">${owned ? createFishSVG(f, 34) : '<span class="text-sm">❓</span>'}</div>
+            <div class="text-[8px] font-black text-stone-800 truncate w-full">${owned ? f.name : '???'}</div>
+          `;
+          colGrid.appendChild(card);
+        });
+      }
+    }
+
+    function renderAquarium() {
+      const totalBadge = document.getElementById('aq-total-badge');
+      const layer = document.getElementById('aquarium-fish-layer');
+      const emptyEl = document.getElementById('aquarium-empty');
+      const listEl = document.getElementById('aquarium-list');
+      const caughtList = state.caughtSpecies
+        .map(id => FISH_SPECIES.find(f => f.id === id))
+        .filter(Boolean);
+
+      if (totalBadge) totalBadge.textContent = `${caughtList.length}/${FISH_SPECIES.length}`;
+      if (emptyEl) emptyEl.classList.toggle('hidden', caughtList.length > 0);
+
+      const hunger = getPondHunger();
+      const isWeak = caughtList.length > 0 && hunger <= 20;
+
+      if (layer) {
+        layer.innerHTML = '';
+        caughtList.forEach((f, idx) => {
+          const dirRight = idx % 2 === 0;
+          const wrap = document.createElement('div');
+          wrap.className = `pond-fish ${isWeak ? 'fish-weak' : ''}`;
+          wrap.style.top = `${12 + (idx * 17) % 66}%`;
+          wrap.style.animation = `${dirRight ? 'swimRight' : 'swimLeft'} ${(isWeak ? 19 : 9) + (idx % 5) * 1.6}s linear infinite`;
+          wrap.style.animationDelay = `${-idx * 1.8}s`;
+          wrap.innerHTML = `${isWeak ? '<span class="fish-mood-badge">😢</span>' : ''}${createFishSVG(f, 52 + (idx % 3) * 8)}`;
+          layer.appendChild(wrap);
+        });
+      }
+
+      if (listEl) {
+        listEl.innerHTML = '';
+        caughtList.forEach(f => {
+          const card = document.createElement('div');
+          card.className = 'rounded-xl p-1.5 bg-sky-50 border border-sky-200 flex flex-col items-center text-center';
+          card.innerHTML = `
+            <div class="h-8 flex items-center justify-center">${createFishSVG(f, 38)}</div>
+            <div class="text-[9px] font-black text-sky-950 truncate w-full">${f.name}</div>
+            <div class="text-[8px] font-bold text-sky-700">${f.rarity}</div>
+          `;
+          listEl.appendChild(card);
+        });
+      }
+
+      updatePondHungerUI();
+    }
+
+    const JUNK_ITEMS = [
+      { emoji: '🧦', name: 'Kaus Kaki Basah', desc: 'Siapa yang membuang kaus kaki di sini?' },
+      { emoji: '🪨', name: 'Kerikil Lumut', desc: 'Cuma batu kecil berlumut.' },
+      { emoji: '🛞', name: 'Ban Bekas', desc: 'Berat banget ditarik, ternyata ban!' },
+      { emoji: '🛍️', name: 'Plastik Hanyut', desc: 'Sampah plastik, jangan ditiru ya!' },
+      { emoji: '🥾', name: 'Sepatu Butut', desc: 'Lumayan buat pot tanaman... mungkin?' },
+      { emoji: '🥫', name: 'Kaleng Karat', desc: 'Kaleng kosong tanpa isi.' }
+    ];
+
+    function showCatchModal({ badge, badgeClass, visualHtml, title, desc, rewards }) {
+      const bEl = document.getElementById('catch-badge');
+      const vEl = document.getElementById('catch-visual');
+      const tEl = document.getElementById('catch-title');
+      const dEl = document.getElementById('catch-desc');
+      const rEl = document.getElementById('catch-rewards');
+      if (bEl) {
+        bEl.textContent = badge;
+        bEl.className = `inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider mb-2 ${badgeClass}`;
+      }
+      if (vEl) vEl.innerHTML = visualHtml;
+      if (tEl) tEl.textContent = title;
+      if (dEl) dEl.textContent = desc;
+      if (rEl) {
+        rEl.innerHTML = (rewards || []).map(r =>
+          `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-black border border-amber-300">${r}</span>`
+        ).join('');
+      }
+      openModal('modal-catch');
+    }
+
     function finishCatch() {
       const rod = RODS.find(r => r.id === state.equippedRod) || RODS[0];
       const bait = BAITS.find(b => b.id === state.equippedBait) || BAITS[0];
 
+      // 2. Peluang dapat batu / sampah (zonk) berdasarkan alat pancing
       if (Math.random() < rod.missChance) {
-        resetFishingUI('💨 Ikan berontak dan lepas!');
-        showToast('💨 Ikan lepas, coba lagi!');
+        const junk = JUNK_ITEMS[Math.floor(Math.random() * JUNK_ITEMS.length)];
+        playSound('spawn');
+        resetFishingUI(`😅 Dapat ${junk.name} (Zonk)`);
+        showCatchModal({
+          badge: 'ZONK',
+          badgeClass: 'bg-stone-200 text-stone-700',
+          visualHtml: `<span class="text-7xl leading-none">${junk.emoji}</span>`,
+          title: junk.name,
+          desc: junk.desc,
+          rewards: ['Tidak ada hadiah']
+        });
         return;
       }
 
@@ -2430,76 +2718,103 @@
 
       if (!state.caughtSpecies.includes(caught.id)) state.caughtSpecies.push(caught.id);
       if (state.caughtSpecies.length === 1) state.pondLastFed = Date.now();
-      state.energy = Math.min(MAX_ENERGY + 50, state.energy + caught.energy);
-      state.coins += caught.coins;
+
+      // Hanya hadiah Gacha acak (Energi / Koin / Item Merge) — tanpa koin & energi dasar ikan
+      const gachaRoll = Math.random();
+      let gachaText = '';
+      if (gachaRoll < 0.34) {
+        const energyBonus = caught.rarity === 'Legendaris' ? 25 : caught.rarity === 'Epik' ? 16 : caught.rarity === 'Langka' ? 12 : 8;
+        state.energy = Math.min(MAX_ENERGY + 50, state.energy + energyBonus);
+        gachaText = `🎁 Gacha +${energyBonus}⚡`;
+      } else if (gachaRoll < 0.67) {
+        const coinBonus = caught.rarity === 'Legendaris' ? 150 : caught.rarity === 'Epik' ? 80 : caught.rarity === 'Langka' ? 45 : 25;
+        state.coins += coinBonus;
+        gachaText = `🎁 Gacha +${coinBonus}🪙`;
+      } else {
+        const rChain = CHAIN_KEYS[Math.floor(Math.random() * CHAIN_KEYS.length)];
+        const rLevel = caught.rarity === 'Legendaris' ? 4 : caught.rarity === 'Epik' ? 3 : caught.rarity === 'Langka' ? 2 : 1;
+        const mergeItem = { chain: rChain, level: rLevel };
+        const mInfo = getItemInfo(rChain, rLevel);
+        const emptyIdx = state.board.findIndex(cell => cell === null);
+        if (emptyIdx !== -1) {
+          state.board[emptyIdx] = mergeItem;
+          renderBoard(emptyIdx, 'spawn');
+          renderOrders();
+          gachaText = `🎁 ${mInfo.emoji} ${mInfo.name} Lv.${rLevel} (ke Papan)`;
+        } else if (state.storage.length < MAX_STORAGE) {
+          state.storage.push(mergeItem);
+          gachaText = `🎁 ${mInfo.emoji} ${mInfo.name} Lv.${rLevel} (ke 🎒 Tas)`;
+        } else {
+          const fallbackCoin = rLevel * 20;
+          state.coins += fallbackCoin;
+          gachaText = `🎁 Papan & Tas penuh → +${fallbackCoin}🪙`;
+        }
+      }
+
       playSound('order');
       renderHeader(); saveState();
       spawnRipple(50, 56);
       resetFishingUI(`🎉 Dapat ${caught.name} (${caught.rarity})!`);
-      showToast(`🎣 Dapat ${caught.name} masuk Aquarium! +${caught.energy}⚡ +${caught.coins}🪙`);
       renderPond();
       renderAquarium();
-    }
 
-    function feedPondFish() {
-      if (state.caughtSpecies.length === 0) return showToast('Belum ada ikan di kolam!');
-      if (state.energy < FEED_ENERGY_COST) return showToast(`⚡ Butuh ${FEED_ENERGY_COST} energi!`);
-      if (state.coins < FEED_COIN_COST) return showToast(`🪙 Butuh ${FEED_COIN_COST} koin!`);
-      state.energy -= FEED_ENERGY_COST;
-      state.coins -= FEED_COIN_COST;
-      state.pondLastFed = Date.now();
-      playSound('coin');
-      spawnRipple(50, 50);
-      renderHeader(); updatePondHungerUI(); renderPond(); renderAquarium(); saveState();
-      showToast('🍞 Ikan kenyang & ceria kembali!');
+      const badgeStyle = caught.rarity === 'Legendaris'
+        ? 'bg-amber-200 text-amber-900'
+        : caught.rarity === 'Epik'
+          ? 'bg-purple-200 text-purple-900'
+          : caught.rarity === 'Langka'
+            ? 'bg-sky-200 text-sky-900'
+            : 'bg-emerald-200 text-emerald-900';
+
+      showCatchModal({
+        badge: caught.rarity,
+        badgeClass: badgeStyle,
+        visualHtml: createFishSVG(caught, 118),
+        title: caught.name,
+        desc: 'Ikan baru masuk ke koleksimu & berenang di Aquarium!',
+        rewards: [gachaText]
+      });
     }
 
     // =========================================================
-    // MINI-GAME 4: SLASH FRUIT (GAYA FRUIT NINJA)
+    // MINI-GAME 4: SLASH FRUIT (FRUIT NINJA STYLE)
     // =========================================================
-    const SLASH_FRUITS = ['🍉', '🍓', '🍊', '🍍', '🍌', '🍎', '🥝'];
+    const SLASH_FRUITS = ['🍓', '🍊', '🍉', '🍍', '🍌', '🍎', '🥝'];
     let slashRunning = false;
-    let slashRaf = null;
-    let slashSpawnTimer = null;
-    let slashCountdownTimer = null;
-    let slashTimeLeft = 30;
-    let slashFreezeLeft = 0; // detik tersisa Frozen Time
-    let slashFrenzyLeft = 0; // detik tersisa Frenzy
-    let slashFrenzySpawnTick = 0;
     let slashScore = 0;
     let slashLives = 3;
     let slashBest = 0;
+    let slashTimeLeft = 30;
+    let slashFreezeLeft = 0;
+    let slashFrenzyLeft = 0;
     let slashItems = [];
     let slashParticles = [];
     let slashTrail = [];
     let slashPointerDown = false;
-
-    function getActiveBlade() {
-      return BLADES.find(b => b.id === state?.equippedBlade) || BLADES[0];
-    }
+    let slashRaf = null;
+    let slashSpawnTimer = null;
+    let slashClockTimer = null;
 
     function renderBladeSelector() {
       const el = document.getElementById('blade-selector');
-      if (!el || !state) return;
+      if (!el) return;
       el.innerHTML = '';
       BLADES.forEach(b => {
-        const owned = (state.ownedBlades || ['classic']).includes(b.id);
+        const owned = state.ownedBlades.includes(b.id);
         const active = state.equippedBlade === b.id;
         const btn = document.createElement('button');
-        btn.className = `px-2.5 py-2 rounded-xl text-[11px] font-bold border flex items-center justify-between gap-1 transition active:scale-95 ${
+        btn.className = `px-2 py-1.5 rounded-xl text-[11px] font-bold border flex items-center justify-between gap-1 ${
           active
             ? 'bg-amber-500 text-white border-amber-600 shadow'
-            : owned
-              ? 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100'
-              : 'bg-stone-50 text-stone-800 border-stone-200 hover:bg-stone-100'
+            : 'bg-stone-50 text-stone-800 border-stone-200 hover:bg-stone-100'
         }`;
-        btn.innerHTML = `<span class="truncate">${b.icon} ${b.name}</span><span class="shrink-0 text-[10px]">${owned ? (active ? '✓' : 'Pakai') : b.price + '🪙'}</span>`;
+        btn.innerHTML = `<span>${b.icon} ${b.name}</span><span>${owned ? (active ? '✓' : 'Pakai') : b.price + '🪙'}</span>`;
         btn.addEventListener('click', () => {
           if (!owned) {
             if (state.coins < b.price) return showToast(`🪙 Butuh ${b.price} koin untuk ${b.name}!`);
             state.coins -= b.price;
             state.ownedBlades.push(b.id);
-            playSound('order');
+            playSound('coin');
             showToast(`⚔️ Membuka ${b.name}!`);
           }
           state.equippedBlade = b.id;
@@ -2543,183 +2858,47 @@
           fxEl.className = 'hidden';
         }
       }
-
       if (box) {
-        if (slashFreezeLeft > 0) {
-          box.className = 'relative w-full h-[54dvh] min-h-[340px] sm:h-[60dvh] rounded-3xl overflow-hidden border-4 border-sky-300 shadow-inner bg-gradient-to-b from-sky-900 via-cyan-950 to-slate-900 touch-none select-none transition-colors duration-300';
-        } else if (slashFrenzyLeft > 0) {
-          box.className = 'relative w-full h-[54dvh] min-h-[340px] sm:h-[60dvh] rounded-3xl overflow-hidden border-4 border-amber-300 shadow-inner bg-gradient-to-b from-red-900 via-orange-900 to-amber-950 touch-none select-none transition-colors duration-300';
-        } else {
-          box.className = 'relative w-full h-[54dvh] min-h-[340px] sm:h-[60dvh] rounded-3xl overflow-hidden border-4 border-white shadow-inner bg-gradient-to-b from-amber-900 via-orange-950 to-stone-900 touch-none select-none transition-colors duration-300';
-        }
+        box.style.borderColor = slashFreezeLeft > 0 ? '#38bdf8' : slashFrenzyLeft > 0 ? '#f97316' : '#ffffff';
       }
     }
 
-    function stopSlashGame() {
-      slashRunning = false;
-      slashPointerDown = false;
-      if (slashRaf) { cancelAnimationFrame(slashRaf); slashRaf = null; }
-      if (slashSpawnTimer) { clearInterval(slashSpawnTimer); slashSpawnTimer = null; }
-      if (slashCountdownTimer) { clearInterval(slashCountdownTimer); slashCountdownTimer = null; }
-      slashFreezeLeft = 0;
-      slashFrenzyLeft = 0;
-      slashFrenzySpawnTick = 0;
-      slashItems = [];
-      slashParticles = [];
-      slashTrail = [];
+    function spawnSlashWave() {
       const canvas = document.getElementById('slash-canvas');
-      if (canvas) {
-        const ctx = canvas.getContext('2d');
-        ctx?.clearRect(0, 0, canvas.width, canvas.height);
-      }
-      const overlay = document.getElementById('slash-overlay');
-      const btn = document.getElementById('btn-slash-start');
-      if (overlay) overlay.classList.remove('hidden');
-      if (btn) btn.textContent = '▶️ Mulai Tebas';
-      updateSlashHUD();
-    }
-
-    function startSlashGame() {
-      resizeSlashCanvas();
-      stopSlashGame();
-      slashScore = 0;
-      slashLives = 3;
-      slashTimeLeft = 30;
-      slashFreezeLeft = 0;
-      slashFrenzyLeft = 0;
-      slashFrenzySpawnTick = 0;
-      slashItems = [];
-      slashParticles = [];
-      slashTrail = [];
-      slashRunning = true;
-      updateSlashHUD();
-      const overlay = document.getElementById('slash-overlay');
-      if (overlay) overlay.classList.add('hidden');
-      spawnSlashWave();
-      // Jeda kemunculan item lebih lama & santai (2.2 detik)
-      slashSpawnTimer = setInterval(spawnSlashWave, 2200);
-      // Timer 30 detik + durasi efek spesial
-      slashCountdownTimer = setInterval(() => {
-        if (!slashRunning) return;
-        if (slashFreezeLeft > 0) {
-          slashFreezeLeft -= 1;
-        } else {
-          slashTimeLeft = Math.max(0, slashTimeLeft - 1);
-        }
-        if (slashFrenzyLeft > 0) {
-          slashFrenzyLeft -= 1;
-        }
-        updateSlashHUD();
-        if (slashTimeLeft <= 0) {
-          endSlashGame('time');
-        }
-      }, 1000);
-      slashRaf = requestAnimationFrame(loopSlashGame);
-    }
-
-    function endSlashGame(reason) {
-      stopSlashGame();
-      if (slashScore > slashBest) {
-        slashBest = slashScore;
-        state.slashBest = slashBest;
-      }
-
-      const overlay = document.getElementById('slash-overlay');
-      const title = document.getElementById('slash-overlay-title');
-      const sub = document.getElementById('slash-overlay-sub');
-      const btn = document.getElementById('btn-slash-start');
-      const box = document.getElementById('slash-container');
-
-      if (reason === 'bomb') {
-        // Punishment saat kena bom: energi -10 & koin -25
-        const energyPenalty = Math.min(state.energy, 10);
-        const coinPenalty = Math.min(state.coins, 25);
-        state.energy = Math.max(0, state.energy - energyPenalty);
-        state.coins = Math.max(0, state.coins - coinPenalty);
-        playSound('spawn');
-        if (box) {
-          box.classList.remove('slash-shake');
-          void box.offsetWidth;
-          box.classList.add('slash-shake');
-        }
-        showToast(`💥 Kena Bom! -${energyPenalty}⚡ -${coinPenalty}🪙`);
-        if (title) title.textContent = '💥 Kena Bom!';
-        if (sub) sub.textContent = `Skor: ${slashScore} • Hukuman: -${energyPenalty}⚡ -${coinPenalty}🪙`;
-      } else {
-        const coinReward = Math.max(5, Math.min(250, slashScore * 3));
-        const energyReward = slashScore >= 5 ? 10 : 4;
-        state.coins += coinReward;
-        state.energy = Math.min(MAX_ENERGY + 50, state.energy + energyReward);
-        playSound('order');
-        if (title) title.textContent = reason === 'time' ? '⏱️ Waktu Habis!' : 'Game Selesai!';
-        if (sub) sub.textContent = `Skor: ${slashScore} • Hadiah: +${energyReward}⚡ +${coinReward}🪙`;
-      }
-
-      renderHeader();
-      saveState();
-      updateSlashHUD();
-
-      if (btn) btn.textContent = '🔄 Main Lagi';
-      if (overlay) overlay.classList.remove('hidden');
-    }
-
-    function spawnSlashWave(forceCount = null, allowBomb = true) {
-      if (!slashRunning) return;
-      const canvas = document.getElementById('slash-canvas');
-      if (!canvas) return;
-      // 1-2 item per gelombang agar tidak terlalu ramai (lebih banyak saat Frenzy)
-      const count = forceCount !== null ? forceCount : (1 + (Math.random() < 0.55 ? 1 : 0));
+      if (!canvas || !slashRunning) return;
+      const count = slashFrenzyLeft > 0 ? 3 : (Math.random() < 0.55 ? 2 : 1);
       for (let i = 0; i < count; i++) {
-        const roll = Math.random();
-        let isBomb = false;
-        let specialType = null;
-        let emoji = SLASH_FRUITS[Math.floor(Math.random() * SLASH_FRUITS.length)];
+        const isBomb = slashFrenzyLeft === 0 && Math.random() < 0.2;
+        const rSpecial = Math.random();
+        let isSpecial = null;
+        let emoji = isBomb ? '💣' : SLASH_FRUITS[Math.floor(Math.random() * SLASH_FRUITS.length)];
+        if (!isBomb && rSpecial < 0.1) { isSpecial = 'freeze'; emoji = '❄️'; }
+        else if (!isBomb && rSpecial < 0.18) { isSpecial = 'frenzy'; emoji = '🔥'; }
 
-        if (allowBomb && slashFrenzyLeft <= 0 && roll < 0.16) {
-          isBomb = true;
-          emoji = '💣';
-        } else if (roll >= 0.88 && roll < 0.94 && slashFreezeLeft <= 0) {
-          specialType = 'freeze';
-          emoji = '❄️';
-        } else if (roll >= 0.94 && slashFrenzyLeft <= 0) {
-          specialType = 'frenzy';
-          emoji = '🔥';
-        }
-
-        const x = 48 + Math.random() * Math.max(60, canvas.width - 96);
-        const y = canvas.height + 28;
-        const vx = (canvas.width / 2 - x) * (0.005 + Math.random() * 0.007);
-        const vy = -(8.6 + Math.random() * 2.6);
         slashItems.push({
-          x, y, vx, vy,
-          r: isBomb ? 24 : 26,
+          x: 45 + Math.random() * Math.max(80, canvas.width - 90),
+          y: canvas.height + 24,
+          vx: (Math.random() - 0.5) * 2.2,
+          vy: -(8.6 + Math.random() * 2.2),
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.08,
+          scale: 0.55,
           emoji,
           isBomb,
-          specialType,
-          sliced: false,
-          scale: 0.25, // animasi membesar saat muncul
-          rot: 0,
-          vrot: (Math.random() - 0.5) * 0.08
+          isSpecial,
+          sliced: false
         });
       }
     }
 
-    function addSlashParticles(x, y, isBomb, specialType = null) {
-      const blade = getActiveBlade();
-      const colors = isBomb
-        ? ['#ef4444', '#f97316', '#fde047']
-        : specialType === 'freeze'
-          ? ['#ffffff', '#e0f2fe', '#7dd3fc', '#0ea5e9']
-          : specialType === 'frenzy'
-            ? ['#fef08a', '#fb923c', '#ef4444', '#f59e0b']
-            : blade.particles;
+    function spawnSlashParticles(x, y, colors) {
       for (let i = 0; i < 12; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 2 + Math.random() * 5;
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2 + Math.random() * 4.5;
         slashParticles.push({
           x, y,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
           life: 1,
           color: colors[i % colors.length],
           size: 3 + Math.random() * 4
@@ -2727,154 +2906,219 @@
       }
     }
 
-    function handleSlashPoint(x, y) {
-      if (!slashRunning) return;
-      slashTrail.push({ x, y, life: 1 });
-      if (slashTrail.length > 14) slashTrail.shift();
+    function startSlashGame() {
+      resizeSlashCanvas();
+      slashRunning = true;
+      slashScore = 0;
+      slashLives = 3;
+      slashTimeLeft = 30;
+      slashFreezeLeft = 0;
+      slashFrenzyLeft = 0;
+      slashItems = [];
+      slashParticles = [];
+      slashTrail = [];
+      slashPointerDown = false;
+      const overlay = document.getElementById('slash-overlay');
+      if (overlay) overlay.classList.add('hidden');
+      updateSlashHUD();
 
+      clearInterval(slashSpawnTimer);
+      clearInterval(slashClockTimer);
+      spawnSlashWave();
+      slashSpawnTimer = setInterval(() => {
+        if (slashRunning) spawnSlashWave();
+      }, 2200);
+      slashClockTimer = setInterval(() => {
+        if (!slashRunning) return;
+        if (slashFreezeLeft > 0) slashFreezeLeft -= 1;
+        else slashTimeLeft -= 1;
+        if (slashFrenzyLeft > 0) slashFrenzyLeft -= 1;
+        updateSlashHUD();
+        if (slashTimeLeft <= 0) endSlashGame('⏱️ Waktu Habis!');
+      }, 1000);
+
+      cancelAnimationFrame(slashRaf);
+      loopSlashGame();
+    }
+
+    function endSlashGame(reason = 'Game Over') {
+      slashRunning = false;
+      clearInterval(slashSpawnTimer);
+      clearInterval(slashClockTimer);
+      cancelAnimationFrame(slashRaf);
+
+      const coinReward = Math.max(5, slashScore * 2);
+      state.energy = Math.min(MAX_ENERGY + 50, state.energy + 10);
+      state.coins += coinReward;
+      if (slashScore > slashBest) {
+        slashBest = slashScore;
+        state.slashBest = slashBest;
+      }
+      checkHiddenBadges();
+      playSound('order');
+      renderHeader();
+      saveState();
+
+      const overlay = document.getElementById('slash-overlay');
+      const title = document.getElementById('slash-overlay-title');
+      const sub = document.getElementById('slash-overlay-sub');
+      const btn = document.getElementById('btn-slash-start');
+      if (title) title.textContent = reason;
+      if (sub) sub.textContent = `Skor: ${slashScore} • Hadiah: +10⚡ & +${coinReward}🪙`;
+      if (btn) btn.textContent = '▶️ Main Lagi';
+      if (overlay) overlay.classList.remove('hidden');
+      updateSlashHUD();
+    }
+
+    function stopSlashGame() {
+      slashRunning = false;
+      slashPointerDown = false;
+      clearInterval(slashSpawnTimer);
+      clearInterval(slashClockTimer);
+      cancelAnimationFrame(slashRaf);
+      slashItems = [];
+      slashParticles = [];
+      slashTrail = [];
+      slashFreezeLeft = 0;
+      slashFrenzyLeft = 0;
+      const canvas = document.getElementById('slash-canvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx?.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      const overlay = document.getElementById('slash-overlay');
+      const title = document.getElementById('slash-overlay-title');
+      const sub = document.getElementById('slash-overlay-sub');
+      const btn = document.getElementById('btn-slash-start');
+      if (title) title.textContent = 'Tebas Buah Kebun';
+      if (sub) sub.textContent = 'Waktu 30 detik! Tebas ❄️ Frozen Time & 🔥 Frenzy, hindari 💣!';
+      if (btn) btn.textContent = '▶️ Mulai Tebas';
+      if (overlay) overlay.classList.remove('hidden');
+      updateSlashHUD();
+    }
+
+    function checkSlashHit(px, py) {
+      if (!slashRunning) return;
+      const blade = BLADES.find(b => b.id === state.equippedBlade) || BLADES[0];
       for (const item of slashItems) {
         if (item.sliced) continue;
-        if (Math.hypot(x - item.x, y - item.y) <= item.r + 12) {
+        if (Math.hypot(px - item.x, py - item.y) < 34) {
           item.sliced = true;
-          addSlashParticles(item.x, item.y, item.isBomb, item.specialType);
           if (item.isBomb) {
-            endSlashGame('bomb');
-            return;
-          }
-          if (item.specialType === 'freeze') {
+            slashLives -= 1;
+            state.energy = Math.max(0, state.energy - 10);
+            state.coins = Math.max(0, state.coins - 25);
+            renderHeader(); saveState();
+            spawnSlashParticles(item.x, item.y, ['#ef4444', '#f97316', '#fde047', '#1f2937']);
+            const box = document.getElementById('slash-container');
+            if (box) { box.classList.remove('slash-shake'); void box.offsetWidth; box.classList.add('slash-shake'); }
+            showToast('💣 Kena Bom! -10⚡ -25🪙');
+            updateSlashHUD();
+            if (slashLives <= 0) endSlashGame('💥 Nyawa Habis!');
+          } else if (item.isSpecial === 'freeze') {
             slashFreezeLeft = 5;
             slashScore += 2;
             playSound('order');
-            showToast('❄️ Frozen Time! Waktu berhenti 5 detik!');
-          } else if (item.specialType === 'frenzy') {
+            spawnSlashParticles(item.x, item.y, ['#e0f2fe', '#7dd3fc', '#38bdf8']);
+            showToast('❄️ Frozen Time! Timer berhenti 5 detik');
+            updateSlashHUD();
+          } else if (item.isSpecial === 'frenzy') {
             slashFrenzyLeft = 5;
             slashScore += 2;
             playSound('order');
-            showToast('🔥 Frenzy! Buah ramai & skor 2x!');
+            spawnSlashParticles(item.x, item.y, ['#fef08a', '#fb923c', '#ef4444']);
+            showToast('🔥 Frenzy! Skor 2x selama 5 detik');
+            updateSlashHUD();
           } else {
             slashScore += slashFrenzyLeft > 0 ? 2 : 1;
             playSound('merge');
+            spawnSlashParticles(item.x, item.y, blade.particles);
+            updateSlashHUD();
           }
-          updateSlashHUD();
         }
       }
     }
 
     function loopSlashGame() {
-      if (!slashRunning) return;
       const canvas = document.getElementById('slash-canvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Saat Frenzy aktif, munculkan buah tambahan lebih sering tanpa bom
-      if (slashFrenzyLeft > 0) {
-        slashFrenzySpawnTick += 1;
-        if (slashFrenzySpawnTick >= 36) {
-          slashFrenzySpawnTick = 0;
-          spawnSlashWave(2, false);
-        }
-      }
+      const slowFactor = slashFreezeLeft > 0 ? 0.45 : 1;
+      const gravity = 0.14 * slowFactor;
 
-      // Faktor kecepatan saat Frozen Time aktif
-      const speedFactor = slashFreezeLeft > 0 ? 0.35 : 1;
-
-      // Update & gambar item terbang
+      // Gambar & perbarui buah/bom
       for (let i = slashItems.length - 1; i >= 0; i--) {
         const it = slashItems[i];
-        it.x += it.vx * speedFactor;
-        it.y += it.vy * speedFactor;
-        it.vy += 0.135 * speedFactor; // gravitasi lebih pelan agar melayang lebih lama
-        it.rot += it.vrot * speedFactor;
-        it.scale = Math.min(1, (it.scale ?? 1) + 0.05);
+        it.x += it.vx * slowFactor;
+        it.y += it.vy * slowFactor;
+        it.vy += gravity;
+        it.rot += it.vrot * slowFactor;
+        it.scale = Math.min(1, it.scale + 0.04);
 
-        if (!it.sliced) {
-          ctx.save();
-          ctx.translate(it.x, it.y);
-          ctx.rotate(it.rot);
-          ctx.scale(it.scale, it.scale);
-          if (it.specialType === 'freeze') {
-            ctx.shadowBlur = 18;
-            ctx.shadowColor = '#38bdf8';
-          } else if (it.specialType === 'frenzy') {
-            ctx.shadowBlur = 18;
-            ctx.shadowColor = '#f97316';
-          }
-          ctx.font = '44px serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(it.emoji, 0, 0);
-          ctx.restore();
-        }
-
-        if (it.y > canvas.height + 60 && it.vy > 0) {
-          if (!it.sliced && !it.isBomb && !it.specialType) {
-            slashLives -= 1;
-            updateSlashHUD();
-            if (slashLives <= 0) {
-              endSlashGame('miss');
-              return;
-            }
-          }
+        if (it.sliced || it.y > canvas.height + 60) {
           slashItems.splice(i, 1);
+          continue;
         }
+        ctx.save();
+        ctx.translate(it.x, it.y);
+        ctx.rotate(it.rot);
+        ctx.scale(it.scale, it.scale);
+        ctx.font = '44px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(it.emoji, 0, 0);
+        ctx.restore();
       }
 
-      // Gambar partikel percikan buah
+      // Gambar & perbarui partikel
       for (let i = slashParticles.length - 1; i >= 0; i--) {
         const p = slashParticles[i];
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.14;
+        p.vy += 0.12;
         p.life -= 0.035;
         if (p.life <= 0) {
           slashParticles.splice(i, 1);
           continue;
         }
-        ctx.save();
-        ctx.globalAlpha = p.life;
+        ctx.globalAlpha = Math.max(0, p.life);
         ctx.fillStyle = p.color;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fill();
-        ctx.restore();
       }
+      ctx.globalAlpha = 1;
 
-      // Gambar jejak tebasan sesuai pedang aktif
+      // Gambar jejak pedang
+      const blade = BLADES.find(b => b.id === state.equippedBlade) || BLADES[0];
       if (slashTrail.length > 1) {
-        const blade = getActiveBlade();
         ctx.save();
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        if (blade.glow) {
-          ctx.shadowBlur = 14;
-          ctx.shadowColor = blade.glow;
-        }
         for (let i = 1; i < slashTrail.length; i++) {
-          const a = slashTrail[i - 1];
-          const b = slashTrail[i];
-          if (blade.trail === 'fire') {
-            ctx.strokeStyle = i > slashTrail.length - 4 ? `rgba(254, 240, 138, ${b.life})` : `rgba(249, 115, 22, ${b.life * 0.9})`;
-          } else if (blade.trail === 'ice') {
-            ctx.strokeStyle = i % 2 === 0 ? `rgba(224, 242, 254, ${b.life})` : `rgba(56, 189, 248, ${b.life * 0.95})`;
-          } else if (blade.trail === 'rainbow') {
-            const hue = (Date.now() * 0.4 + i * 28) % 360;
-            ctx.strokeStyle = `hsla(${hue}, 95%, 65%, ${b.life})`;
-          } else {
-            ctx.strokeStyle = `rgba(255, 255, 255, ${b.life * 0.85})`;
-          }
-          ctx.lineWidth = b.life * blade.width;
+          const p0 = slashTrail[i - 1];
+          const p1 = slashTrail[i];
+          const ratio = i / slashTrail.length;
+          ctx.lineWidth = blade.width * ratio;
+          if (blade.trail === 'rainbow') ctx.strokeStyle = `hsl(${(i * 32) % 360}, 95%, 65%)`;
+          else if (blade.trail === 'fire') ctx.strokeStyle = ratio > 0.5 ? '#fef08a' : '#f97316';
+          else if (blade.trail === 'ice') ctx.strokeStyle = ratio > 0.5 ? '#ffffff' : '#38bdf8';
+          else ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+          if (blade.glow) { ctx.shadowBlur = 12; ctx.shadowColor = blade.glow; }
           ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
           ctx.stroke();
-          b.life -= 0.1;
         }
         ctx.restore();
-        slashTrail = slashTrail.filter(pt => pt.life > 0);
+      }
+      if (slashTrail.length > 0 && (!slashPointerDown || slashTrail.length > 14)) {
+        slashTrail.shift();
       }
 
-      slashRaf = requestAnimationFrame(loopSlashGame);
+      if (slashRunning) slashRaf = requestAnimationFrame(loopSlashGame);
     }
 
     function bindSlashControls() {
@@ -2887,25 +3131,21 @@
       canvas.addEventListener('pointerdown', (e) => {
         slashPointerDown = true;
         const p = getPos(e);
-        handleSlashPoint(p.x, p.y);
+        slashTrail = [p];
+        checkSlashHit(p.x, p.y);
       });
       canvas.addEventListener('pointermove', (e) => {
         if (!slashPointerDown) return;
         const p = getPos(e);
-        handleSlashPoint(p.x, p.y);
+        slashTrail.push(p);
+        checkSlashHit(p.x, p.y);
       });
-      window.addEventListener('pointerup', () => {
-        slashPointerDown = false;
-        slashTrail = [];
-      });
-      window.addEventListener('resize', () => {
-        if (!document.getElementById('panel-slash')?.classList.contains('hidden')) {
-          resizeSlashCanvas();
-        }
-      });
+      window.addEventListener('pointerup', () => { slashPointerDown = false; });
     }
 
-    // Drag & drop
+    // =========================================================
+    // DRAG & DROP PAPAN MERGE + DOUBLE-TAP KIRIM
+    // =========================================================
     const ghostEl = document.getElementById('drag-ghost');
     function onTilePointerDown(e, index, tileEl) {
       e.preventDefault();
@@ -2941,6 +3181,23 @@
         const cellBelow = document.elementFromPoint(e.clientX, e.clientY)?.closest('.board-cell');
         if (cellBelow) attemptMoveOrMerge(fromIndex, parseInt(cellBelow.dataset.cell, 10));
       } else {
+        // 4. Double-tap item yang sudah sesuai pesanan untuk langsung mengirim
+        const now = Date.now();
+        const tappedItem = state.board[fromIndex];
+        if (lastTap.idx === fromIndex && (now - lastTap.time) < 350 && tappedItem && tappedItem.type !== 'gen' && tappedItem.chain !== 'coin') {
+          const matchingOrder = state.orders.find(o => o.chain === tappedItem.chain && o.level === tappedItem.level);
+          if (matchingOrder) {
+            const orderCards = document.querySelectorAll('#orders-container .order-card');
+            const orderIdx = state.orders.indexOf(matchingOrder);
+            const targetCard = orderCards[orderIdx] || document.getElementById('orders-container');
+            lastTap = { idx: -1, time: 0 };
+            selectedIndex = null;
+            fulfillOrder(matchingOrder.id, targetCard);
+            return;
+          }
+        }
+        lastTap = { idx: fromIndex, time: now };
+
         if (selectedIndex === null) {
           selectedIndex = fromIndex; renderBoard(); renderSelectionBar();
         } else if (selectedIndex === fromIndex) {
@@ -3009,6 +3266,7 @@
     document.getElementById('btn-habitat-salt').addEventListener('click', () => { state.habitat = 'salt'; resetFishingUI('Kolam Air Laut siap!'); renderPond(); saveState(); });
     document.getElementById('btn-fish-action').addEventListener('click', handleFishingAction);
     document.getElementById('btn-aq-feed').addEventListener('click', feedPondFish);
+    document.getElementById('btn-catch-close').addEventListener('click', () => closeModal('modal-catch'));
     document.getElementById('btn-refill-energy').addEventListener('click', () => {
       if (state.energy >= MAX_ENERGY) return showToast('Energi sudah penuh!');
       if (state.gems < 2) return showToast('Butuh 2 💎 untuk isi penuh energi!');
@@ -3044,7 +3302,18 @@
 
     document.getElementById('btn-upgrade').addEventListener('click', () => { renderUpgradeModal(); openModal('modal-upgrade'); });
     document.getElementById('btn-map').addEventListener('click', () => { renderUpgradeModal(); openModal('modal-upgrade'); });
-    document.getElementById('btn-area-top').addEventListener('click', () => { renderUpgradeModal(); openModal('modal-upgrade'); });
+    document.getElementById('btn-area-top').addEventListener('click', () => { renderProfileModal(); openModal('modal-profile'); });
+    document.getElementById('btn-save-username').addEventListener('click', () => {
+      const input = document.getElementById('profile-username-input');
+      const newName = (input?.value || '').trim();
+      if (!newName) return showToast('Username tidak boleh kosong!');
+      state.username = newName.slice(0, 16);
+      renderHeader();
+      renderProfileModal();
+      saveState();
+      playSound('coin');
+      showToast(`Username disimpan: ${state.username}`);
+    });
     document.getElementById('btn-guide').addEventListener('click', () => { renderGuideModal(); openModal('modal-guide'); });
     document.getElementById('btn-reset').addEventListener('click', () => openModal('modal-reset'));
     document.getElementById('confirm-reset').addEventListener('click', () => {
@@ -3088,12 +3357,19 @@
       renderOrders();
       renderSelectionBar();
       setInterval(() => {
-        if (state && state.energy < MAX_ENERGY) {
-          state.energy += 1;
+        if (!state) return;
+        if (state.energy < MAX_ENERGY) {
+          energyRegenLeft -= 1;
+          if (energyRegenLeft <= 0) {
+            state.energy += 1;
+            energyRegenLeft = ENERGY_REGEN_SEC;
+            saveState();
+          }
           renderHeader();
-          saveState();
+        } else {
+          energyRegenLeft = ENERGY_REGEN_SEC;
         }
-      }, 4000);
+      }, 1000);
       setInterval(() => {
         if (!state) return;
         const wasWeak = document.querySelector('#aquarium-fish-layer .fish-weak, #pond-fish-layer .fish-weak') !== null;

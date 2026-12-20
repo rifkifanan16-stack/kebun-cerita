@@ -1482,6 +1482,22 @@
           gain.gain.setValueAtTime(0.06, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
           osc.start(now); osc.stop(now + 0.09);
+        } else if (type === 'reel') {
+          // Suara klik mekanik gulungan reel (tik-tik pendek)
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(980 + Math.random() * 160, now);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.032);
+          gain.gain.setValueAtTime(0.055, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+          osc.start(now); osc.stop(now + 0.038);
+        } else if (type === 'bite') {
+          // Suara peringatan ikan menyambar umpan
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(620, now);
+          osc.frequency.setValueAtTime(880, now + 0.06);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.start(now); osc.stop(now + 0.17);
         }
       } catch (e) {}
     }
@@ -2358,6 +2374,7 @@
         const waitMs = 1200 + Math.random() * 1400;
         biteTimeout = setTimeout(() => {
           fishingPhase = 'bite';
+          playSound('bite');
           btn.textContent = '⚡ TARIK SEKARANG!';
           status.textContent = '❗ Ikan menyambar umpan!';
           rod.className = 'rod-bite absolute -top-2 right-0 w-40 h-32 pointer-events-none z-20';
@@ -2435,6 +2452,8 @@
         return Math.atan2(e.clientY - cy, e.clientX - cx);
       };
 
+      let reelSoundAccum = 0;
+
       wheel.addEventListener('pointerdown', (e) => {
         if (fishingPhase !== 'reeling') return;
         e.preventDefault();
@@ -2457,6 +2476,12 @@
 
         const spinPower = Math.abs(delta);
         if (spinPower > 0.01 && spinPower < 1.2) {
+          // Bunyi klik reel setiap ~28 derajat putaran
+          reelSoundAccum += Math.abs(degDelta);
+          if (reelSoundAccum >= 28) {
+            reelSoundAccum = 0;
+            playSound('reel');
+          }
           reelProgress = Math.min(100, reelProgress + spinPower * 6.5);
           if (bar) bar.style.width = `${reelProgress}%`;
           if (pct) pct.textContent = `${Math.round(reelProgress)}%`;

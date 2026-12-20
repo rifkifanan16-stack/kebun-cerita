@@ -517,6 +517,18 @@
       background: linear-gradient(180deg, #fde68a 0%, #d97706 100%);
       opacity: 0.72;
     }
+
+    /* Animasi layar bergetar saat terkena bom di Slash Fruit */
+    @keyframes bombShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-7px, 4px); }
+      40% { transform: translate(7px, -4px); }
+      60% { transform: translate(-5px, -3px); }
+      80% { transform: translate(5px, 3px); }
+    }
+    .slash-shake {
+      animation: bombShake 0.42s ease-in-out;
+    }
   </style>
 </head>
 <body class="scene-0">
@@ -640,10 +652,11 @@
           <h2 class="text-base font-black">🎮 Arena Santai Kebun</h2>
           <button data-close="modal-minigames" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold">✕</button>
         </div>
-        <div class="grid grid-cols-3 gap-1.5 bg-black/20 p-1 rounded-2xl">
-          <button id="tab-memory" class="py-1.5 rounded-xl text-xs font-bold bg-white text-emerald-800 shadow">🃏 Memory</button>
-          <button id="tab-pond" class="py-1.5 rounded-xl text-xs font-bold text-white/90 hover:bg-white/10">🎣 Kolam</button>
-          <button id="tab-aquarium" class="py-1.5 rounded-xl text-xs font-bold text-white/90 hover:bg-white/10">🐠 Aquarium</button>
+        <div class="grid grid-cols-4 gap-1 bg-black/20 p-1 rounded-2xl">
+          <button id="tab-memory" class="py-1.5 rounded-xl text-[11px] font-bold bg-white text-emerald-800 shadow">🃏 Memory</button>
+          <button id="tab-pond" class="py-1.5 rounded-xl text-[11px] font-bold text-white/90 hover:bg-white/10">🎣 Kolam</button>
+          <button id="tab-aquarium" class="py-1.5 rounded-xl text-[11px] font-bold text-white/90 hover:bg-white/10">🐠 Aquarium</button>
+          <button id="tab-slash" class="py-1.5 rounded-xl text-[11px] font-bold text-white/90 hover:bg-white/10">🍉 Tebas</button>
         </div>
       </div>
 
@@ -759,6 +772,38 @@
           <div class="bg-white border border-stone-200 rounded-2xl p-2.5">
             <div class="text-xs font-bold text-stone-700 mb-1.5">Daftar Ikan yang Sudah Ditangkap</div>
             <div id="aquarium-list" class="grid grid-cols-3 gap-1.5 max-h-40 overflow-y-auto"></div>
+          </div>
+        </section>
+
+        <!-- PANEL 4: SLASH FRUIT (FRUIT NINJA STYLE) -->
+        <section id="panel-slash" class="hidden flex-col gap-2.5">
+          <div class="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-2xl px-3 py-2 text-xs gap-2">
+            <span class="font-black text-rose-600 shrink-0">⏱️ <b id="slash-timer">30</b>d</span>
+            <span id="slash-effect-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black text-white bg-sky-500 animate-pulse"></span>
+            <span class="font-black text-emerald-700 shrink-0">Skor: <b id="slash-score">0</b> • <span id="slash-lives">❤️❤️❤️</span></span>
+          </div>
+
+          <div id="slash-container" class="relative w-full h-[54dvh] min-h-[340px] sm:h-[60dvh] rounded-3xl overflow-hidden border-4 border-white shadow-inner bg-gradient-to-b from-amber-900 via-orange-950 to-stone-900 touch-none select-none transition-colors duration-300">
+            <canvas id="slash-canvas" class="w-full h-full block"></canvas>
+            <div id="slash-overlay" class="absolute inset-0 flex flex-col items-center justify-center bg-black/45 text-white text-center p-4">
+              <div class="text-4xl mb-2">⚔️🍉</div>
+              <div id="slash-overlay-title" class="text-lg font-black mb-1">Tebas Buah Kebun</div>
+              <div id="slash-overlay-sub" class="text-xs opacity-90 mb-4">Waktu 30 detik! Tebas ❄️ Frozen Time &amp; 🔥 Frenzy, hindari 💣!</div>
+              <button id="btn-slash-start" class="px-5 py-2.5 rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 text-stone-950 font-black text-sm shadow-lg border-b-4 border-orange-700 active:scale-95 transition">
+                ▶️ Mulai Tebas
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-[11px] text-stone-600 px-1">
+            <span>Rekor Terbaik: <b id="slash-best">0</b></span>
+            <span>Hadiah: <b>+10⚡</b> &amp; koin sesuai skor</span>
+          </div>
+
+          <!-- Toko & Pilihan Pedang / Slash -->
+          <div class="bg-white border border-stone-200 rounded-2xl p-2.5">
+            <div class="text-[11px] font-bold text-stone-700 mb-1.5">⚔️ Pilihan Pedang &amp; Animasi Tebasan</div>
+            <div id="blade-selector" class="grid grid-cols-2 gap-1.5"></div>
           </div>
         </section>
       </div>
@@ -890,40 +935,45 @@
       { id: 'magic', name: 'Umpan Ajaib', price: 50, luck: 3.2 }
     ];
 
-    // 15 Air Tawar + 15 Air Laut (termasuk Orca & Megalodon)
-    const FISH_SPECIES = [
-      // AIR TAWAR (15)
-      { id: 'fw_mas', name: 'Ikan Mas', habitat: 'fresh', rarity: 'Umum', chance: 18, energy: 4, coins: 15, c1: '#fb923c', c2: '#ea580c' },
-      { id: 'fw_guppy', name: 'Guppy', habitat: 'fresh', rarity: 'Umum', chance: 16, energy: 3, coins: 12, c1: '#38bdf8', c2: '#0284c7' },
-      { id: 'fw_nila', name: 'Nila', habitat: 'fresh', rarity: 'Umum', chance: 15, energy: 4, coins: 15, c1: '#94a3b8', c2: '#475569' },
-      { id: 'fw_lele', name: 'Lele', habitat: 'fresh', rarity: 'Umum', chance: 14, energy: 5, coins: 18, c1: '#64748b', c2: '#334155' },
-      { id: 'fw_cupang', name: 'Cupang', habitat: 'fresh', rarity: 'Umum', chance: 12, energy: 5, coins: 22, c1: '#f43f5e', c2: '#9f1239' },
-      { id: 'fw_koi', name: 'Koi', habitat: 'fresh', rarity: 'Langka', chance: 9, energy: 7, coins: 35, c1: '#fef3c7', c2: '#ef4444' },
-      { id: 'fw_gurame', name: 'Gurame', habitat: 'fresh', rarity: 'Langka', chance: 8, energy: 6, coins: 30, c1: '#cbd5e1', c2: '#64748b' },
-      { id: 'fw_patin', name: 'Patin', habitat: 'fresh', rarity: 'Langka', chance: 7, energy: 7, coins: 32, c1: '#e2e8f0', c2: '#475569' },
-      { id: 'fw_udang', name: 'Udang Hias', habitat: 'fresh', rarity: 'Langka', chance: 7, energy: 6, coins: 28, c1: '#fca5a5', c2: '#dc2626' },
-      { id: 'fw_buntal', name: 'Buntal', habitat: 'fresh', rarity: 'Langka', chance: 6, energy: 8, coins: 40, c1: '#fde047', c2: '#ca8a04' },
-      { id: 'fw_belut', name: 'Belut', habitat: 'fresh', rarity: 'Langka', chance: 5, energy: 7, coins: 38, c1: '#84cc16', c2: '#3f6212' },
-      { id: 'fw_kura', name: 'Kura-kura', habitat: 'fresh', rarity: 'Epik', chance: 3.5, energy: 11, coins: 85, c1: '#22c55e', c2: '#14532d' },
-      { id: 'fw_arwana', name: 'Arwana', habitat: 'fresh', rarity: 'Epik', chance: 2.8, energy: 13, coins: 110, c1: '#f59e0b', c2: '#b45309' },
-      { id: 'fw_arapaima', name: 'Arapaima', habitat: 'fresh', rarity: 'Legendaris', chance: 1.2, energy: 20, coins: 250, c1: '#34d399', c2: '#b91c1c' },
-      { id: 'fw_naga', name: 'Naga Air', habitat: 'fresh', rarity: 'Legendaris', chance: 0.9, energy: 24, coins: 360, c1: '#38bdf8', c2: '#a855f7' },
+    const BLADES = [
+      { id: 'classic', name: 'Pedang Kayu', icon: '🗡️', price: 0, width: 7, glow: null, trail: 'classic', particles: ['#fde047', '#4ade80', '#fb7185', '#ffffff'] },
+      { id: 'fire', name: 'Pedang Api', icon: '🔥', price: 200, width: 10, glow: '#f97316', trail: 'fire', particles: ['#fef08a', '#fb923c', '#ef4444', '#dc2626'] },
+      { id: 'ice', name: 'Pedang Es', icon: '❄️', price: 350, width: 9, glow: '#38bdf8', trail: 'ice', particles: ['#ffffff', '#e0f2fe', '#7dd3fc', '#0ea5e9'] },
+      { id: 'rainbow', name: 'Pedang Pelangi', icon: '🌈', price: 600, width: 11, glow: '#e879f9', trail: 'rainbow', particles: ['#f472b6', '#facc15', '#4ade80', '#38bdf8', '#c084fc'] }
+    ];
 
-      // AIR LAUT (15)
-      { id: 'sw_nemo', name: 'Badut', habitat: 'salt', rarity: 'Umum', chance: 17, energy: 4, coins: 16, c1: '#fb923c', c2: '#ffffff' },
-      { id: 'sw_bintang', name: 'Bintang Laut', habitat: 'salt', rarity: 'Umum', chance: 16, energy: 4, coins: 14, c1: '#f472b6', c2: '#db2777' },
-      { id: 'sw_kepiting', name: 'Kepiting', habitat: 'salt', rarity: 'Umum', chance: 14, energy: 5, coins: 20, c1: '#ef4444', c2: '#991b1b' },
-      { id: 'sw_kudalaut', name: 'Kuda Laut', habitat: 'salt', rarity: 'Umum', chance: 12, energy: 5, coins: 24, c1: '#facc15', c2: '#eab308' },
-      { id: 'sw_cumi', name: 'Cumi-cumi', habitat: 'salt', rarity: 'Umum', chance: 12, energy: 5, coins: 22, c1: '#f9a8d4', c2: '#be185d' },
-      { id: 'sw_ubur', name: 'Ubur-ubur', habitat: 'salt', rarity: 'Langka', chance: 9, energy: 7, coins: 38, c1: '#c084fc', c2: '#7e22ce' },
-      { id: 'sw_pari', name: 'Ikan Pari', habitat: 'salt', rarity: 'Langka', chance: 8, energy: 8, coins: 42, c1: '#60a5fa', c2: '#1e3a8a' },
-      { id: 'sw_penyu', name: 'Penyu Laut', habitat: 'salt', rarity: 'Langka', chance: 7, energy: 8, coins: 45, c1: '#4ade80', c2: '#166534' },
-      { id: 'sw_gurita', name: 'Gurita', habitat: 'salt', rarity: 'Langka', chance: 6.5, energy: 9, coins: 50, c1: '#fb7185', c2: '#be123c' },
-      { id: 'sw_marlin', name: 'Marlin', habitat: 'salt', rarity: 'Langka', chance: 5.5, energy: 10, coins: 60, c1: '#38bdf8', c2: '#1d4ed8' },
-      { id: 'sw_lumba', name: 'Lumba-lumba', habitat: 'salt', rarity: 'Epik', chance: 3.5, energy: 12, coins: 95, c1: '#93c5fd', c2: '#2563eb' },
-      { id: 'sw_hiu', name: 'Hiu Mini', habitat: 'salt', rarity: 'Epik', chance: 2.8, energy: 13, coins: 115, c1: '#94a3b8', c2: '#334155' },
-      { id: 'sw_orca', name: 'Orca', habitat: 'salt', rarity: 'Epik', chance: 2.5, energy: 14, coins: 130, c1: '#111827', c2: '#f8fafc' },
-      { id: 'sw_paus', name: 'Paus Biru', habitat: 'salt', rarity: 'Legendaris', chance: 1.2, energy: 22, coins: 290, c1: '#3b82f6', c2: '#1e3a8a' },
+    const FISH_SPECIES = [
+      // 15 Spesies Air Tawar
+      { id: 'fw_mas', name: 'Ikan Mas', habitat: 'fresh', rarity: 'Umum', chance: 22, energy: 4, coins: 15, c1: '#fbbf24', c2: '#d97706' },
+      { id: 'fw_nila', name: 'Ikan Nila', habitat: 'fresh', rarity: 'Umum', chance: 20, energy: 4, coins: 15, c1: '#94a3b8', c2: '#475569' },
+      { id: 'fw_lele', name: 'Ikan Lele', habitat: 'fresh', rarity: 'Umum', chance: 18, energy: 5, coins: 18, c1: '#64748b', c2: '#334155' },
+      { id: 'fw_guppy', name: 'Guppy', habitat: 'fresh', rarity: 'Umum', chance: 16, energy: 4, coins: 16, c1: '#38bdf8', c2: '#ec4899' },
+      { id: 'fw_cupang', name: 'Cupang', habitat: 'fresh', rarity: 'Umum', chance: 14, energy: 5, coins: 22, c1: '#f43f5e', c2: '#7c3aed' },
+      { id: 'fw_gurame', name: 'Gurame', habitat: 'fresh', rarity: 'Umum', chance: 13, energy: 6, coins: 24, c1: '#a8a29e', c2: '#57534e' },
+      { id: 'fw_patin', name: 'Ikan Patin', habitat: 'fresh', rarity: 'Umum', chance: 12, energy: 6, coins: 26, c1: '#cbd5e1', c2: '#64748b' },
+      { id: 'fw_koi', name: 'Koi', habitat: 'fresh', rarity: 'Langka', chance: 9, energy: 8, coins: 40, c1: '#ffffff', c2: '#f97316' },
+      { id: 'fw_buntal', name: 'Buntal', habitat: 'fresh', rarity: 'Langka', chance: 8, energy: 7, coins: 45, c1: '#fde047', c2: '#ca8a04' },
+      { id: 'fw_udang', name: 'Udang Hias', habitat: 'fresh', rarity: 'Langka', chance: 7, energy: 7, coins: 48, c1: '#fb7185', c2: '#e11d48' },
+      { id: 'fw_belut', name: 'Belut', habitat: 'fresh', rarity: 'Langka', chance: 6.5, energy: 8, coins: 50, c1: '#84cc16', c2: '#3f6212' },
+      { id: 'fw_kura', name: 'Kura-kura', habitat: 'fresh', rarity: 'Epik', chance: 4, energy: 12, coins: 85, c1: '#4ade80', c2: '#15803d' },
+      { id: 'fw_arwana', name: 'Arwana', habitat: 'fresh', rarity: 'Epik', chance: 3, energy: 14, coins: 120, c1: '#ef4444', c2: '#f59e0b' },
+      { id: 'fw_arapaima', name: 'Arapaima', habitat: 'fresh', rarity: 'Epik', chance: 2, energy: 16, coins: 160, c1: '#34d399', c2: '#065f46' },
+      { id: 'fw_naga', name: 'Naga Air', habitat: 'fresh', rarity: 'Legendaris', chance: 0.9, energy: 25, coins: 380, c1: '#c084fc', c2: '#0ea5e9' },
+      // 15 Spesies Air Laut
+      { id: 'sw_nemo', name: 'Ikan Badut', habitat: 'salt', rarity: 'Umum', chance: 20, energy: 5, coins: 18, c1: '#fb923c', c2: '#ea580c' },
+      { id: 'sw_bintang', name: 'Bintang Laut', habitat: 'salt', rarity: 'Umum', chance: 18, energy: 4, coins: 16, c1: '#facc15', c2: '#f97316' },
+      { id: 'sw_kepiting', name: 'Kepiting', habitat: 'salt', rarity: 'Umum', chance: 16, energy: 5, coins: 20, c1: '#f87171', c2: '#b91c1c' },
+      { id: 'sw_cumi', name: 'Cumi-cumi', habitat: 'salt', rarity: 'Umum', chance: 15, energy: 6, coins: 22, c1: '#f472b6', c2: '#be185d' },
+      { id: 'sw_kudalaut', name: 'Kuda Laut', habitat: 'salt', rarity: 'Umum', chance: 13, energy: 6, coins: 25, c1: '#fde047', c2: '#eab308' },
+      { id: 'sw_ubur', name: 'Ubur-ubur', habitat: 'salt', rarity: 'Langka', chance: 10, energy: 8, coins: 38, c1: '#c084fc', c2: '#7e22ce' },
+      { id: 'sw_pari', name: 'Ikan Pari', habitat: 'salt', rarity: 'Langka', chance: 8, energy: 9, coins: 48, c1: '#38bdf8', c2: '#0369a1' },
+      { id: 'sw_gurita', name: 'Gurita', habitat: 'salt', rarity: 'Langka', chance: 7.5, energy: 9, coins: 52, c1: '#fb7185', c2: '#9f1239' },
+      { id: 'sw_penyu', name: 'Penyu Laut', habitat: 'salt', rarity: 'Langka', chance: 7, energy: 10, coins: 55, c1: '#4ade80', c2: '#166534' },
+      { id: 'sw_marlin', name: 'Ikan Marlin', habitat: 'salt', rarity: 'Epik', chance: 4.5, energy: 12, coins: 90, c1: '#60a5fa', c2: '#1d4ed8' },
+      { id: 'sw_lumba', name: 'Lumba-lumba', habitat: 'salt', rarity: 'Epik', chance: 3.5, energy: 13, coins: 110, c1: '#93c5fd', c2: '#2563eb' },
+      { id: 'sw_hiu', name: 'Hiu Mini', habitat: 'salt', rarity: 'Epik', chance: 3, energy: 14, coins: 125, c1: '#94a3b8', c2: '#334155' },
+      { id: 'sw_orca', name: 'Orca', habitat: 'salt', rarity: 'Epik', chance: 2.5, energy: 14, coins: 130, c1: '#334155', c2: '#0f172a' },
+      { id: 'sw_paus', name: 'Paus Biru', habitat: 'salt', rarity: 'Legendaris', chance: 1.2, energy: 22, coins: 300, c1: '#3b82f6', c2: '#1e3a8a' },
       { id: 'sw_megalodon', name: 'Megalodon', habitat: 'salt', rarity: 'Legendaris', chance: 0.8, energy: 25, coins: 400, c1: '#475569', c2: '#0f172a' }
     ];
 
@@ -1061,7 +1111,7 @@
     let audioCtx = null;
     let bgmTimer = null;
     let bgmStep = 0;
-    let activeBgmMode = 'stage'; // 'stage' | 'memory' | 'pond' | 'aquarium'
+    let activeBgmMode = 'stage'; // 'stage' | 'memory' | 'pond' | 'aquarium' | 'slash'
 
     // Fishing phase variables (non-persistent)
     let fishingPhase = 'idle';
@@ -1103,6 +1153,14 @@
         vol: 0.028,
         notes: [587.33, 783.99, 987.77, 783.99, 659.25, 880.0, 1046.5, 880.0],
         bass: [146.83, 146.83, 164.81, 164.81]
+      },
+      slash: {
+        // Cepat & energik (gaya arcade Fruit Ninja)
+        tempo: 210,
+        wave: 'square',
+        vol: 0.018,
+        notes: [440.0, 523.25, 659.25, 587.33, 523.25, 659.25, 783.99, 659.25],
+        bass: [110.0, 130.81, 146.83, 164.81]
       }
     };
 
@@ -1129,7 +1187,7 @@
       stopBgm();
       if (!state?.soundOn) return;
 
-      const isMini = mode === 'memory' || mode === 'pond' || mode === 'aquarium';
+      const isMini = mode === 'memory' || mode === 'pond' || mode === 'aquarium' || mode === 'slash';
       const track = isMini
         ? MINIGAME_BGM[mode]
         : (STAGE_BGM[state?.areaUnlocked ?? 0] || STAGE_BGM[0]);
@@ -1295,7 +1353,9 @@
         equippedRod: 'bamboo',
         equippedBait: 'worm',
         caughtSpecies: [],
-        pondLastFed: Date.now()
+        pondLastFed: Date.now(),
+        ownedBlades: ['classic'],
+        equippedBlade: 'classic'
       };
     }
 
@@ -1318,6 +1378,8 @@
             storage: Array.isArray(parsed.storage) ? parsed.storage : [],
             ownedRods: Array.isArray(parsed.ownedRods) ? parsed.ownedRods : ['bamboo'],
             caughtSpecies: Array.isArray(parsed.caughtSpecies) ? parsed.caughtSpecies : [],
+            ownedBlades: Array.isArray(parsed.ownedBlades) ? parsed.ownedBlades : ['classic'],
+            equippedBlade: parsed.equippedBlade || 'classic',
             missions: { ...def.missions, ...(parsed.missions || {}) },
             upgrades: { ...def.upgrades, ...(parsed.upgrades || {}) },
             board
@@ -1764,12 +1826,14 @@
       const panels = {
         memory: document.getElementById('panel-memory'),
         pond: document.getElementById('panel-pond'),
-        aquarium: document.getElementById('panel-aquarium')
+        aquarium: document.getElementById('panel-aquarium'),
+        slash: document.getElementById('panel-slash')
       };
       const tabs = {
         memory: document.getElementById('tab-memory'),
         pond: document.getElementById('tab-pond'),
-        aquarium: document.getElementById('tab-aquarium')
+        aquarium: document.getElementById('tab-aquarium'),
+        slash: document.getElementById('tab-slash')
       };
       Object.keys(panels).forEach(k => {
         if (panels[k]) {
@@ -1778,80 +1842,102 @@
         }
         if (tabs[k]) {
           tabs[k].className = k === tab
-            ? 'py-1.5 rounded-xl text-xs font-bold bg-white text-emerald-800 shadow'
-            : 'py-1.5 rounded-xl text-xs font-bold text-white/90 hover:bg-white/10';
+            ? 'py-1.5 rounded-xl text-[11px] font-bold bg-white text-emerald-800 shadow'
+            : 'py-1.5 rounded-xl text-[11px] font-bold text-white/90 hover:bg-white/10';
         }
       });
+      if (tab !== 'slash') stopSlashGame();
       ensureAudioCtx();
       startBgm(tab);
       if (tab === 'pond') renderPond();
       if (tab === 'aquarium') renderAquarium();
+      if (tab === 'slash') {
+        resizeSlashCanvas();
+        renderBladeSelector();
+      }
     }
 
-    const MEM_EMOJIS = ['🍓', '🍊', '🌻', '🌷', '🍄', '🐝'];
-    let memCards = [], memFlipped = [], memMatched = 0, memMoves = 0, memLock = false;
+    // Mini-Game Memory Match
+    const MEMORY_EMOJIS = ['🌻', '🍓', '🍄', '🦋', '🌿', '🍉'];
+    let memCards = [];
+    let memFlipped = [];
+    let memMoves = 0;
+    let memMatched = 0;
+    let memLocked = false;
 
     function initMemoryGame() {
-      memCards = [...MEM_EMOJIS, ...MEM_EMOJIS].sort(() => Math.random() - 0.5);
-      memFlipped = []; memMatched = 0; memMoves = 0; memLock = false;
-      renderMemoryGrid();
+      const grid = document.getElementById('memory-grid');
+      if (!grid) return;
+      memCards = [...MEMORY_EMOJIS, ...MEMORY_EMOJIS]
+        .sort(() => Math.random() - 0.5)
+        .map((emoji, idx) => ({ id: idx, emoji, flipped: false, matched: false }));
+      memFlipped = [];
+      memMoves = 0;
+      memMatched = 0;
+      memLocked = false;
+      renderMemoryGame();
     }
 
-    function renderMemoryGrid() {
-      const el = document.getElementById('memory-grid');
-      if (!el) return;
-      document.getElementById('mem-moves').textContent = memMoves;
-      document.getElementById('mem-matched').textContent = `${memMatched}/6`;
-      el.innerHTML = '';
-      memCards.forEach((emoji, i) => {
-        const card = document.createElement('button');
-        card.className = 'memory-card aspect-square rounded-2xl bg-emerald-600 text-white text-2xl font-bold shadow border-2 border-emerald-700 flex items-center justify-center';
-        card.dataset.index = i;
-        card.dataset.matched = '0';
-        card.textContent = '❓';
-        card.addEventListener('click', () => flipMemoryCard(card, i));
-        el.appendChild(card);
+    function renderMemoryGame() {
+      const grid = document.getElementById('memory-grid');
+      const movesEl = document.getElementById('mem-moves');
+      const matchedEl = document.getElementById('mem-matched');
+      if (movesEl) movesEl.textContent = memMoves;
+      if (matchedEl) matchedEl.textContent = `${memMatched}/6`;
+      if (!grid) return;
+
+      grid.innerHTML = '';
+      memCards.forEach((card, idx) => {
+        const btn = document.createElement('button');
+        btn.className = `memory-card aspect-square rounded-2xl border-2 text-2xl sm:text-3xl flex items-center justify-center font-bold shadow-sm ${
+          card.matched
+            ? 'bg-emerald-100 border-emerald-400 scale-95'
+            : card.flipped
+              ? 'bg-white border-amber-400'
+              : 'bg-gradient-to-br from-emerald-500 to-teal-600 border-white text-white'
+        }`;
+        btn.textContent = (card.flipped || card.matched) ? card.emoji : '❓';
+        btn.disabled = card.flipped || card.matched;
+        btn.addEventListener('click', () => flipMemoryCard(idx));
+        grid.appendChild(btn);
       });
     }
 
-    function flipMemoryCard(card, idx) {
-      if (memLock || card.dataset.matched === '1' || memFlipped.includes(idx)) return;
-      card.textContent = memCards[idx];
-      card.classList.remove('bg-emerald-600', 'text-white');
-      card.classList.add('bg-amber-100', 'text-stone-800');
+    function flipMemoryCard(idx) {
+      if (memLocked || memCards[idx].flipped || memCards[idx].matched) return;
+      memCards[idx].flipped = true;
       memFlipped.push(idx);
+      playSound('spawn');
+      renderMemoryGame();
 
       if (memFlipped.length === 2) {
-        memMoves++;
-        document.getElementById('mem-moves').textContent = memMoves;
+        memMoves += 1;
+        memLocked = true;
         const [a, b] = memFlipped;
-        const grid = document.getElementById('memory-grid');
-        const cardA = grid.children[a];
-        const cardB = grid.children[b];
+        if (memCards[a].emoji === memCards[b].emoji) {
+          memCards[a].matched = true;
+          memCards[b].matched = true;
+          memMatched += 1;
+          memFlipped = [];
+          memLocked = false;
+          playSound('merge');
+          renderMemoryGame();
 
-        if (memCards[a] === memCards[b]) {
-          cardA.dataset.matched = '1'; cardB.dataset.matched = '1';
-          cardA.classList.add('ring-2', 'ring-emerald-500');
-          cardB.classList.add('ring-2', 'ring-emerald-500');
-          memMatched++; memFlipped = [];
-          document.getElementById('mem-matched').textContent = `${memMatched}/6`;
-          playSound('coin');
           if (memMatched === 6) {
             state.energy = Math.min(MAX_ENERGY + 50, state.energy + 15);
             state.coins += 40;
             playSound('order');
-            renderHeader(); saveState();
+            renderHeader();
+            saveState();
             showToast('🎉 Menang Memory Match! +15⚡ +40🪙');
           }
         } else {
-          memLock = true;
           setTimeout(() => {
-            [cardA, cardB].forEach(c => {
-              c.textContent = '❓';
-              c.classList.add('bg-emerald-600', 'text-white');
-              c.classList.remove('bg-amber-100', 'text-stone-800');
-            });
-            memFlipped = []; memLock = false;
+            memCards[a].flipped = false;
+            memCards[b].flipped = false;
+            memFlipped = [];
+            memLocked = false;
+            renderMemoryGame();
           }, 650);
         }
       }
@@ -2338,6 +2424,442 @@
       showToast('🍞 Ikan kenyang kembali!');
     }
 
+    // =========================================================
+    // MINI-GAME 4: SLASH FRUIT (GAYA FRUIT NINJA)
+    // =========================================================
+    const SLASH_FRUITS = ['🍉', '🍓', '🍊', '🍍', '🍌', '🍎', '🥝'];
+    let slashRunning = false;
+    let slashRaf = null;
+    let slashSpawnTimer = null;
+    let slashCountdownTimer = null;
+    let slashTimeLeft = 30;
+    let slashFreezeLeft = 0; // detik tersisa Frozen Time
+    let slashFrenzyLeft = 0; // detik tersisa Frenzy
+    let slashFrenzySpawnTick = 0;
+    let slashScore = 0;
+    let slashLives = 3;
+    let slashBest = 0;
+    let slashItems = [];
+    let slashParticles = [];
+    let slashTrail = [];
+    let slashPointerDown = false;
+
+    function getActiveBlade() {
+      return BLADES.find(b => b.id === state?.equippedBlade) || BLADES[0];
+    }
+
+    function renderBladeSelector() {
+      const el = document.getElementById('blade-selector');
+      if (!el || !state) return;
+      el.innerHTML = '';
+      BLADES.forEach(b => {
+        const owned = (state.ownedBlades || ['classic']).includes(b.id);
+        const active = state.equippedBlade === b.id;
+        const btn = document.createElement('button');
+        btn.className = `px-2.5 py-2 rounded-xl text-[11px] font-bold border flex items-center justify-between gap-1 transition active:scale-95 ${
+          active
+            ? 'bg-amber-500 text-white border-amber-600 shadow'
+            : owned
+              ? 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100'
+              : 'bg-stone-50 text-stone-800 border-stone-200 hover:bg-stone-100'
+        }`;
+        btn.innerHTML = `<span class="truncate">${b.icon} ${b.name}</span><span class="shrink-0 text-[10px]">${owned ? (active ? '✓' : 'Pakai') : b.price + '🪙'}</span>`;
+        btn.addEventListener('click', () => {
+          if (!owned) {
+            if (state.coins < b.price) return showToast(`🪙 Butuh ${b.price} koin untuk ${b.name}!`);
+            state.coins -= b.price;
+            state.ownedBlades.push(b.id);
+            playSound('order');
+            showToast(`⚔️ Membuka ${b.name}!`);
+          }
+          state.equippedBlade = b.id;
+          renderHeader();
+          renderBladeSelector();
+          saveState();
+        });
+        el.appendChild(btn);
+      });
+    }
+
+    function resizeSlashCanvas() {
+      const canvas = document.getElementById('slash-canvas');
+      const box = document.getElementById('slash-container');
+      if (!canvas || !box) return;
+      canvas.width = box.clientWidth || 340;
+      canvas.height = box.clientHeight || 360;
+    }
+
+    function updateSlashHUD() {
+      const sEl = document.getElementById('slash-score');
+      const lEl = document.getElementById('slash-lives');
+      const bEl = document.getElementById('slash-best');
+      const tEl = document.getElementById('slash-timer');
+      const fxEl = document.getElementById('slash-effect-badge');
+      const box = document.getElementById('slash-container');
+
+      if (sEl) sEl.textContent = slashScore;
+      if (lEl) lEl.textContent = '❤️'.repeat(Math.max(0, slashLives)) + '🖤'.repeat(Math.max(0, 3 - slashLives));
+      if (bEl) bEl.textContent = slashBest;
+      if (tEl) tEl.textContent = slashTimeLeft;
+
+      if (fxEl) {
+        if (slashFreezeLeft > 0) {
+          fxEl.textContent = `❄️ FREEZE ${slashFreezeLeft}d`;
+          fxEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-black text-white bg-sky-500 animate-pulse';
+        } else if (slashFrenzyLeft > 0) {
+          fxEl.textContent = `🔥 FRENZY 2x ${slashFrenzyLeft}d`;
+          fxEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-black text-white bg-orange-500 animate-pulse';
+        } else {
+          fxEl.className = 'hidden';
+        }
+      }
+
+      if (box) {
+        if (slashFreezeLeft > 0) {
+          box.className = 'relative w-full h-[54dvh] min-h-[340px] sm:h-[60dvh] rounded-3xl overflow-hidden border-4 border-sky-300 shadow-inner bg-gradient-to-b from-sky-900 via-cyan-950 to-slate-900 touch-none select-none transition-colors duration-300';
+        } else if (slashFrenzyLeft > 0) {
+          box.className = 'relative w-full h-[54dvh] min-h-[340px] sm:h-[60dvh] rounded-3xl overflow-hidden border-4 border-amber-300 shadow-inner bg-gradient-to-b from-red-900 via-orange-900 to-amber-950 touch-none select-none transition-colors duration-300';
+        } else {
+          box.className = 'relative w-full h-[54dvh] min-h-[340px] sm:h-[60dvh] rounded-3xl overflow-hidden border-4 border-white shadow-inner bg-gradient-to-b from-amber-900 via-orange-950 to-stone-900 touch-none select-none transition-colors duration-300';
+        }
+      }
+    }
+
+    function stopSlashGame() {
+      slashRunning = false;
+      if (slashRaf) { cancelAnimationFrame(slashRaf); slashRaf = null; }
+      if (slashSpawnTimer) { clearInterval(slashSpawnTimer); slashSpawnTimer = null; }
+      if (slashCountdownTimer) { clearInterval(slashCountdownTimer); slashCountdownTimer = null; }
+      slashFreezeLeft = 0;
+      slashFrenzyLeft = 0;
+    }
+
+    function startSlashGame() {
+      resizeSlashCanvas();
+      stopSlashGame();
+      slashScore = 0;
+      slashLives = 3;
+      slashTimeLeft = 30;
+      slashFreezeLeft = 0;
+      slashFrenzyLeft = 0;
+      slashFrenzySpawnTick = 0;
+      slashItems = [];
+      slashParticles = [];
+      slashTrail = [];
+      slashRunning = true;
+      updateSlashHUD();
+      const overlay = document.getElementById('slash-overlay');
+      if (overlay) overlay.classList.add('hidden');
+      spawnSlashWave();
+      // Jeda kemunculan item lebih lama & santai (2.2 detik)
+      slashSpawnTimer = setInterval(spawnSlashWave, 2200);
+      // Timer 30 detik + durasi efek spesial
+      slashCountdownTimer = setInterval(() => {
+        if (!slashRunning) return;
+        if (slashFreezeLeft > 0) {
+          slashFreezeLeft -= 1;
+        } else {
+          slashTimeLeft = Math.max(0, slashTimeLeft - 1);
+        }
+        if (slashFrenzyLeft > 0) {
+          slashFrenzyLeft -= 1;
+        }
+        updateSlashHUD();
+        if (slashTimeLeft <= 0) {
+          endSlashGame('time');
+        }
+      }, 1000);
+      slashRaf = requestAnimationFrame(loopSlashGame);
+    }
+
+    function endSlashGame(reason) {
+      stopSlashGame();
+      if (slashScore > slashBest) {
+        slashBest = slashScore;
+        state.slashBest = slashBest;
+      }
+
+      const overlay = document.getElementById('slash-overlay');
+      const title = document.getElementById('slash-overlay-title');
+      const sub = document.getElementById('slash-overlay-sub');
+      const btn = document.getElementById('btn-slash-start');
+      const box = document.getElementById('slash-container');
+
+      if (reason === 'bomb') {
+        // Punishment saat kena bom: energi -10 & koin -25
+        const energyPenalty = Math.min(state.energy, 10);
+        const coinPenalty = Math.min(state.coins, 25);
+        state.energy = Math.max(0, state.energy - energyPenalty);
+        state.coins = Math.max(0, state.coins - coinPenalty);
+        playSound('spawn');
+        if (box) {
+          box.classList.remove('slash-shake');
+          void box.offsetWidth;
+          box.classList.add('slash-shake');
+        }
+        showToast(`💥 Kena Bom! -${energyPenalty}⚡ -${coinPenalty}🪙`);
+        if (title) title.textContent = '💥 Kena Bom!';
+        if (sub) sub.textContent = `Skor: ${slashScore} • Hukuman: -${energyPenalty}⚡ -${coinPenalty}🪙`;
+      } else {
+        const coinReward = Math.max(5, Math.min(250, slashScore * 3));
+        const energyReward = slashScore >= 5 ? 10 : 4;
+        state.coins += coinReward;
+        state.energy = Math.min(MAX_ENERGY + 50, state.energy + energyReward);
+        playSound('order');
+        if (title) title.textContent = reason === 'time' ? '⏱️ Waktu Habis!' : 'Game Selesai!';
+        if (sub) sub.textContent = `Skor: ${slashScore} • Hadiah: +${energyReward}⚡ +${coinReward}🪙`;
+      }
+
+      renderHeader();
+      saveState();
+      updateSlashHUD();
+
+      if (btn) btn.textContent = '🔄 Main Lagi';
+      if (overlay) overlay.classList.remove('hidden');
+    }
+
+    function spawnSlashWave(forceCount = null, allowBomb = true) {
+      if (!slashRunning) return;
+      const canvas = document.getElementById('slash-canvas');
+      if (!canvas) return;
+      // 1-2 item per gelombang agar tidak terlalu ramai (lebih banyak saat Frenzy)
+      const count = forceCount !== null ? forceCount : (1 + (Math.random() < 0.55 ? 1 : 0));
+      for (let i = 0; i < count; i++) {
+        const roll = Math.random();
+        let isBomb = false;
+        let specialType = null;
+        let emoji = SLASH_FRUITS[Math.floor(Math.random() * SLASH_FRUITS.length)];
+
+        if (allowBomb && slashFrenzyLeft <= 0 && roll < 0.16) {
+          isBomb = true;
+          emoji = '💣';
+        } else if (roll >= 0.88 && roll < 0.94 && slashFreezeLeft <= 0) {
+          specialType = 'freeze';
+          emoji = '❄️';
+        } else if (roll >= 0.94 && slashFrenzyLeft <= 0) {
+          specialType = 'frenzy';
+          emoji = '🔥';
+        }
+
+        const x = 48 + Math.random() * Math.max(60, canvas.width - 96);
+        const y = canvas.height + 28;
+        const vx = (canvas.width / 2 - x) * (0.005 + Math.random() * 0.007);
+        const vy = -(8.6 + Math.random() * 2.6);
+        slashItems.push({
+          x, y, vx, vy,
+          r: isBomb ? 24 : 26,
+          emoji,
+          isBomb,
+          specialType,
+          sliced: false,
+          scale: 0.25, // animasi membesar saat muncul
+          rot: 0,
+          vrot: (Math.random() - 0.5) * 0.08
+        });
+      }
+    }
+
+    function addSlashParticles(x, y, isBomb, specialType = null) {
+      const blade = getActiveBlade();
+      const colors = isBomb
+        ? ['#ef4444', '#f97316', '#fde047']
+        : specialType === 'freeze'
+          ? ['#ffffff', '#e0f2fe', '#7dd3fc', '#0ea5e9']
+          : specialType === 'frenzy'
+            ? ['#fef08a', '#fb923c', '#ef4444', '#f59e0b']
+            : blade.particles;
+      for (let i = 0; i < 12; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 2 + Math.random() * 5;
+        slashParticles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 1,
+          color: colors[i % colors.length],
+          size: 3 + Math.random() * 4
+        });
+      }
+    }
+
+    function handleSlashPoint(x, y) {
+      if (!slashRunning) return;
+      slashTrail.push({ x, y, life: 1 });
+      if (slashTrail.length > 14) slashTrail.shift();
+
+      for (const item of slashItems) {
+        if (item.sliced) continue;
+        if (Math.hypot(x - item.x, y - item.y) <= item.r + 12) {
+          item.sliced = true;
+          addSlashParticles(item.x, item.y, item.isBomb, item.specialType);
+          if (item.isBomb) {
+            endSlashGame('bomb');
+            return;
+          }
+          if (item.specialType === 'freeze') {
+            slashFreezeLeft = 5;
+            slashScore += 2;
+            playSound('order');
+            showToast('❄️ Frozen Time! Waktu berhenti 5 detik!');
+          } else if (item.specialType === 'frenzy') {
+            slashFrenzyLeft = 5;
+            slashScore += 2;
+            playSound('order');
+            showToast('🔥 Frenzy! Buah ramai & skor 2x!');
+          } else {
+            slashScore += slashFrenzyLeft > 0 ? 2 : 1;
+            playSound('merge');
+          }
+          updateSlashHUD();
+        }
+      }
+    }
+
+    function loopSlashGame() {
+      if (!slashRunning) return;
+      const canvas = document.getElementById('slash-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Saat Frenzy aktif, munculkan buah tambahan lebih sering tanpa bom
+      if (slashFrenzyLeft > 0) {
+        slashFrenzySpawnTick += 1;
+        if (slashFrenzySpawnTick >= 36) {
+          slashFrenzySpawnTick = 0;
+          spawnSlashWave(2, false);
+        }
+      }
+
+      // Faktor kecepatan saat Frozen Time aktif
+      const speedFactor = slashFreezeLeft > 0 ? 0.35 : 1;
+
+      // Update & gambar item terbang
+      for (let i = slashItems.length - 1; i >= 0; i--) {
+        const it = slashItems[i];
+        it.x += it.vx * speedFactor;
+        it.y += it.vy * speedFactor;
+        it.vy += 0.135 * speedFactor; // gravitasi lebih pelan agar melayang lebih lama
+        it.rot += it.vrot * speedFactor;
+        it.scale = Math.min(1, (it.scale ?? 1) + 0.05);
+
+        if (!it.sliced) {
+          ctx.save();
+          ctx.translate(it.x, it.y);
+          ctx.rotate(it.rot);
+          ctx.scale(it.scale, it.scale);
+          if (it.specialType === 'freeze') {
+            ctx.shadowBlur = 18;
+            ctx.shadowColor = '#38bdf8';
+          } else if (it.specialType === 'frenzy') {
+            ctx.shadowBlur = 18;
+            ctx.shadowColor = '#f97316';
+          }
+          ctx.font = '44px serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(it.emoji, 0, 0);
+          ctx.restore();
+        }
+
+        if (it.y > canvas.height + 60 && it.vy > 0) {
+          if (!it.sliced && !it.isBomb && !it.specialType) {
+            slashLives -= 1;
+            updateSlashHUD();
+            if (slashLives <= 0) {
+              endSlashGame('miss');
+              return;
+            }
+          }
+          slashItems.splice(i, 1);
+        }
+      }
+
+      // Gambar partikel percikan buah
+      for (let i = slashParticles.length - 1; i >= 0; i--) {
+        const p = slashParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.14;
+        p.life -= 0.035;
+        if (p.life <= 0) {
+          slashParticles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Gambar jejak tebasan sesuai pedang aktif
+      if (slashTrail.length > 1) {
+        const blade = getActiveBlade();
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        if (blade.glow) {
+          ctx.shadowBlur = 14;
+          ctx.shadowColor = blade.glow;
+        }
+        for (let i = 1; i < slashTrail.length; i++) {
+          const a = slashTrail[i - 1];
+          const b = slashTrail[i];
+          if (blade.trail === 'fire') {
+            ctx.strokeStyle = i > slashTrail.length - 4 ? `rgba(254, 240, 138, ${b.life})` : `rgba(249, 115, 22, ${b.life * 0.9})`;
+          } else if (blade.trail === 'ice') {
+            ctx.strokeStyle = i % 2 === 0 ? `rgba(224, 242, 254, ${b.life})` : `rgba(56, 189, 248, ${b.life * 0.95})`;
+          } else if (blade.trail === 'rainbow') {
+            const hue = (Date.now() * 0.4 + i * 28) % 360;
+            ctx.strokeStyle = `hsla(${hue}, 95%, 65%, ${b.life})`;
+          } else {
+            ctx.strokeStyle = `rgba(255, 255, 255, ${b.life * 0.85})`;
+          }
+          ctx.lineWidth = b.life * blade.width;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+          b.life -= 0.1;
+        }
+        ctx.restore();
+        slashTrail = slashTrail.filter(pt => pt.life > 0);
+      }
+
+      slashRaf = requestAnimationFrame(loopSlashGame);
+    }
+
+    function bindSlashControls() {
+      const canvas = document.getElementById('slash-canvas');
+      if (!canvas) return;
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      };
+      canvas.addEventListener('pointerdown', (e) => {
+        slashPointerDown = true;
+        const p = getPos(e);
+        handleSlashPoint(p.x, p.y);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!slashPointerDown) return;
+        const p = getPos(e);
+        handleSlashPoint(p.x, p.y);
+      });
+      window.addEventListener('pointerup', () => {
+        slashPointerDown = false;
+        slashTrail = [];
+      });
+      window.addEventListener('resize', () => {
+        if (!document.getElementById('panel-slash')?.classList.contains('hidden')) {
+          resizeSlashCanvas();
+        }
+      });
+    }
+
     // Drag & drop
     const ghostEl = document.getElementById('drag-ghost');
     function onTilePointerDown(e, index, tileEl) {
@@ -2392,6 +2914,7 @@
       const el = document.getElementById(id);
       if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
       if (id === 'modal-minigames') {
+        stopSlashGame();
         startBgm('stage');
       }
     }
@@ -2434,6 +2957,8 @@
     document.getElementById('tab-memory').addEventListener('click', () => switchMiniTab('memory'));
     document.getElementById('tab-pond').addEventListener('click', () => switchMiniTab('pond'));
     document.getElementById('tab-aquarium').addEventListener('click', () => switchMiniTab('aquarium'));
+    document.getElementById('tab-slash').addEventListener('click', () => switchMiniTab('slash'));
+    document.getElementById('btn-slash-start').addEventListener('click', startSlashGame);
     document.getElementById('btn-mem-restart').addEventListener('click', initMemoryGame);
     document.getElementById('btn-habitat-fresh').addEventListener('click', () => { state.habitat = 'fresh'; resetFishingUI('Kolam Air Tawar siap!'); renderPond(); saveState(); });
     document.getElementById('btn-habitat-salt').addEventListener('click', () => { state.habitat = 'salt'; resetFishingUI('Kolam Air Laut siap!'); renderPond(); saveState(); });
@@ -2509,6 +3034,9 @@
 
     window.addEventListener('load', () => {
       state = loadState();
+      slashBest = state.slashBest || 0;
+      updateSlashHUD();
+      bindSlashControls();
       ensureOrders();
       renderHeader();
       renderBoard();

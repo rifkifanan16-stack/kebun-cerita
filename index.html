@@ -350,15 +350,60 @@
       z-index: 110;
       animation: mergeRing 0.45s ease-out forwards;
     }
+    .merge-ring.ring-order {
+      width: 84px;
+      height: 84px;
+      border-color: #4ade80;
+      box-shadow: 0 0 24px #22c55e, 0 0 40px #fde047;
+      animation: mergeRing 0.6s ease-out forwards;
+    }
     @keyframes popIn {
       0% { transform: scale(0.3); opacity: 0; }
       65% { transform: scale(1.16); opacity: 1; }
       100% { transform: scale(1); opacity: 1; }
     }
     @keyframes mergeBounce {
-      0% { transform: scale(0.75) rotate(-8deg); }
-      50% { transform: scale(1.26) rotate(6deg); }
-      100% { transform: scale(1) rotate(0deg); }
+      0% { transform: scale(0.6) rotate(-14deg); filter: brightness(1.6) drop-shadow(0 0 14px #fde047); }
+      45% { transform: scale(1.38) rotate(8deg); filter: brightness(1.35) drop-shadow(0 0 18px #facc15); }
+      75% { transform: scale(0.95) rotate(-3deg); }
+      100% { transform: scale(1) rotate(0deg); filter: none; }
+    }
+    @keyframes starFlash {
+      0% { transform: translate(-50%, -50%) scale(0.2) rotate(0deg); opacity: 1; }
+      50% { transform: translate(-50%, -50%) scale(1.45) rotate(45deg); opacity: 0.95; }
+      100% { transform: translate(-50%, -50%) scale(2.1) rotate(90deg); opacity: 0; }
+    }
+    .star-flash {
+      position: fixed;
+      width: 72px;
+      height: 72px;
+      pointer-events: none;
+      z-index: 112;
+      background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(253,224,71,0.75) 35%, rgba(250,204,21,0) 70%);
+      border-radius: 999px;
+      animation: starFlash 0.55s ease-out forwards;
+    }
+    @keyframes confettiFall {
+      0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+      60% { opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(0.55) rotate(var(--rot)); opacity: 0; }
+    }
+    .confetti-piece {
+      position: fixed;
+      width: 8px;
+      height: 12px;
+      border-radius: 2px;
+      pointer-events: none;
+      z-index: 125;
+      animation: confettiFall 0.95s cubic-bezier(0.22, 0.85, 0.36, 1) forwards;
+    }
+    @keyframes boardCelebrate {
+      0%, 100% { transform: scale(1); }
+      30% { transform: scale(1.018); }
+      65% { transform: scale(0.992); }
+    }
+    .anim-board-celebrate {
+      animation: boardCelebrate 0.32s ease-out;
     }
     @keyframes floatUp {
       0% { transform: translate(-50%, 0) scale(0.9); opacity: 0; }
@@ -752,6 +797,28 @@
 
             <div id="pond-status" class="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/55 text-white text-[11px] font-semibold px-3 py-1 rounded-full whitespace-nowrap z-20">
               Siap melempar kail...
+            </div>
+
+            <!-- Overlay Kontrol Putar Reel saat Ikan Tertangkap -->
+            <div id="reel-overlay" class="hidden absolute inset-0 z-30 bg-black/45 backdrop-blur-[2px] flex flex-col items-center justify-center p-3">
+              <div class="text-white text-xs font-black mb-1 drop-shadow">🎣 Putar Reel untuk Menarik Ikan!</div>
+              <div class="w-48 h-3 bg-stone-900/70 rounded-full overflow-hidden border border-white/70 mb-1 shadow">
+                <div id="reel-progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-75" style="width:0%"></div>
+              </div>
+              <div class="flex items-center justify-between w-48 text-[10px] font-bold text-white/95 mb-2">
+                <span id="reel-pct">0%</span>
+                <span id="reel-timer" class="text-amber-300">⏱️ 8.0d</span>
+              </div>
+              <div id="reel-wheel" class="relative w-28 h-28 rounded-full bg-gradient-to-b from-amber-200 to-amber-500 border-4 border-white shadow-2xl flex items-center justify-center touch-none select-none cursor-grab active:cursor-grabbing">
+                <div class="w-20 h-20 rounded-full bg-gradient-to-b from-stone-800 to-stone-950 border-2 border-amber-300/70 flex items-center justify-center">
+                  <div class="w-4 h-4 rounded-full bg-amber-400 border border-white"></div>
+                </div>
+                <div id="reel-handle-arm" class="absolute inset-0 pointer-events-none">
+                  <div class="absolute top-1.5 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-rose-500 border-2 border-white shadow-md"></div>
+                  <div class="absolute top-4 left-1/2 -translate-x-1/2 w-2 h-10 bg-amber-200 rounded-full"></div>
+                </div>
+              </div>
+              <div class="text-[10px] font-semibold text-white/90 mt-2">Seret melingkar searah / berlawanan jarum jam</div>
             </div>
           </div>
 
@@ -1259,6 +1326,12 @@
     let fishingPhase = 'idle';
     let biteTimeout = null;
     let missTimeout = null;
+    let reelProgress = 0;
+    let reelAngle = 0;
+    let reelLastAngle = null;
+    let reelDragging = false;
+    let reelTimerInterval = null;
+    let reelTimeLeft = 0;
 
     const STAGE_BGM = {
       0: { tempo: 460, wave: 'sine', vol: 0.032, notes: [261.6, 329.6, 392.0, 329.6, 440.0, 392.0, 329.6, 293.7] },
@@ -1615,31 +1688,65 @@
       setTimeout(() => el.remove(), 920);
     }
 
-    function spawnMergeRing(x, y) {
+    function spawnMergeRing(x, y, isOrder = false) {
       const ring = document.createElement('div');
-      ring.className = 'merge-ring';
+      ring.className = `merge-ring ${isOrder ? 'ring-order' : ''}`;
       ring.style.left = `${x}px`;
       ring.style.top = `${y}px`;
       document.body.appendChild(ring);
-      setTimeout(() => ring.remove(), 480);
+      setTimeout(() => ring.remove(), isOrder ? 640 : 480);
+
+      // Kilatan cahaya di tengah titik merge/pesanan
+      const flash = document.createElement('div');
+      flash.className = 'star-flash';
+      flash.style.left = `${x}px`;
+      flash.style.top = `${y}px`;
+      document.body.appendChild(flash);
+      setTimeout(() => flash.remove(), 580);
     }
 
-    function spawnLeafBurst(x, y) {
-      const emojis = ['🍃', '✨', '🌼', '💚'];
-      for (let i = 0; i < 8; i++) {
+    function spawnLeafBurst(x, y, count = 12, extraEmojis = []) {
+      const emojis = ['🍃', '✨', '🌼', '💚', '⭐', '🌟', ...extraEmojis];
+      for (let i = 0; i < count; i++) {
         const p = document.createElement('div');
         p.className = 'particle';
         p.textContent = emojis[i % emojis.length];
-        const angle = (Math.PI * 2 * i) / 8 + Math.random() * 0.4;
-        const dist = 30 + Math.random() * 26;
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.35;
+        const dist = 38 + Math.random() * 44;
         p.style.left = `${x}px`;
         p.style.top = `${y}px`;
         p.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
         p.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
-        p.style.setProperty('--rot', `${(Math.random() - 0.5) * 180}deg`);
+        p.style.setProperty('--rot', `${(Math.random() - 0.5) * 320}deg`);
         document.body.appendChild(p);
-        setTimeout(() => p.remove(), 620);
+        setTimeout(() => p.remove(), 660);
       }
+    }
+
+    function spawnConfettiBurst(x, y, count = 22) {
+      const colors = ['#facc15', '#4ade80', '#38bdf8', '#fb7185', '#c084fc', '#fb923c', '#ffffff'];
+      for (let i = 0; i < count; i++) {
+        const c = document.createElement('div');
+        c.className = 'confetti-piece';
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.4;
+        const dist = 55 + Math.random() * 95;
+        c.style.left = `${x}px`;
+        c.style.top = `${y}px`;
+        c.style.background = colors[i % colors.length];
+        c.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+        c.style.setProperty('--ty', `${Math.sin(angle) * dist + 70}px`);
+        c.style.setProperty('--rot', `${(Math.random() - 0.5) * 720}deg`);
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 980);
+      }
+    }
+
+    function pulseBoardCelebrate() {
+      const bf = document.querySelector('.board-frame');
+      if (!bf) return;
+      bf.classList.remove('anim-board-celebrate');
+      void bf.offsetWidth;
+      bf.classList.add('anim-board-celebrate');
     }
 
     function addXp(amount) {
@@ -1650,6 +1757,8 @@
         state.level += 1;
         state.coins += 25;
         state.gems += 1;
+        playSound('order');
+        spawnLeafBurst(window.innerWidth / 2, window.innerHeight * 0.25);
         showToast(`🎉 Naik Level ${state.level}! +25🪙 +1💎`);
         needed = getXpNeeded(state.level);
       }
@@ -1688,9 +1797,13 @@
         const cellEl = document.querySelector(`[data-cell="${toIdx}"]`);
         if (cellEl) {
           const r = cellEl.getBoundingClientRect();
-          spawnMergeRing(r.left + r.width / 2, r.top + r.height / 2);
-          spawnLeafBurst(r.left + r.width / 2, r.top + r.height / 2);
-          spawnFloatingText(r.left + r.width / 2, r.top + 8, `+${coinBonus}🪙`);
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          spawnMergeRing(cx, cy, false);
+          spawnLeafBurst(cx, cy, 12, ['💫', '🪙']);
+          spawnConfettiBurst(cx, cy, newLevel >= 4 ? 20 : 12);
+          spawnFloatingText(cx, r.top + 4, `Lv.${newLevel}! +${coinBonus}🪙`, '#fde047');
+          if (newLevel >= 4) pulseBoardCelebrate();
         }
         return;
       }
@@ -1717,8 +1830,13 @@
       playSound('order');
 
       const r = cardEl.getBoundingClientRect();
-      spawnLeafBurst(r.left + r.width / 2, r.top + r.height / 2);
-      spawnFloatingText(r.left + r.width / 2, r.top + 8, `+${order.rewardCoins}🪙`);
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      spawnMergeRing(cx, cy, true);
+      spawnLeafBurst(cx, cy, 16, ['🎉', '🪙', '💎', '⭐']);
+      spawnConfettiBurst(cx, cy, 28);
+      spawnFloatingText(cx, r.top + 6, `Selesai! +${order.rewardCoins}🪙`, '#4ade80');
+      pulseBoardCelebrate();
 
       state.orders.splice(idx, 1, createOrder());
       renderBoard(); renderOrders(); renderHeader(); renderSelectionBar(); saveState();
@@ -1925,7 +2043,7 @@
         slot.className = 'aspect-square rounded-xl border-2 border-dashed border-sky-300 bg-sky-50 flex items-center justify-center text-2xl';
         const item = state.storage[i];
         if (item) {
-          const info = getItemInfo(item.chain, item.level);
+          const info = getItemInfo(item.chain, item.level, item.area ?? state.areaUnlocked);
           slot.className = 'aspect-square rounded-xl border-2 border-sky-400 bg-white shadow-sm flex items-center justify-center';
           slot.innerHTML = getItemVisual(info, 'text-2xl');
           slot.title = 'Klik untuk taruh kembali ke papan';
@@ -2054,6 +2172,7 @@
           state.gems += b.rewardGems;
           newlyUnlocked = true;
           playSound('order');
+          spawnLeafBurst(window.innerWidth / 2, window.innerHeight * 0.3);
           showToast(`🏅 Hidden Badge: ${b.icon} ${b.title}! (+${b.rewardGems}💎)`);
         }
       });
@@ -2256,24 +2375,127 @@
         resetFishingUI('💨 Terlalu cepat menarik!');
       } else if (fishingPhase === 'bite') {
         clearTimeout(missTimeout);
-        finishCatch();
+        startReelPhase();
       }
+    }
+
+    function startReelPhase() {
+      fishingPhase = 'reeling';
+      reelProgress = 0;
+      reelAngle = 0;
+      reelLastAngle = null;
+      reelTimeLeft = 8.0;
+
+      const btn = document.getElementById('btn-fish-action');
+      const status = document.getElementById('pond-status');
+      const overlay = document.getElementById('reel-overlay');
+      const bar = document.getElementById('reel-progress-bar');
+      const pct = document.getElementById('reel-pct');
+      const timerEl = document.getElementById('reel-timer');
+      const arm = document.getElementById('reel-handle-arm');
+
+      if (btn) {
+        btn.textContent = '🔄 Putar Reel di Atas!';
+        btn.disabled = true;
+        btn.classList.add('opacity-70');
+      }
+      if (status) status.textContent = '🔄 Putar gagang reel untuk menarik!';
+      if (bar) bar.style.width = '0%';
+      if (pct) pct.textContent = '0%';
+      if (timerEl) timerEl.textContent = `⏱️ ${reelTimeLeft.toFixed(1)}d`;
+      if (arm) arm.style.transform = 'rotate(0deg)';
+      if (overlay) overlay.classList.remove('hidden');
+
+      clearInterval(reelTimerInterval);
+      reelTimerInterval = setInterval(() => {
+        if (fishingPhase !== 'reeling') {
+          clearInterval(reelTimerInterval);
+          return;
+        }
+        reelTimeLeft = Math.max(0, reelTimeLeft - 0.1);
+        if (timerEl) timerEl.textContent = `⏱️ ${reelTimeLeft.toFixed(1)}d`;
+        if (reelTimeLeft <= 0) {
+          clearInterval(reelTimerInterval);
+          resetFishingUI('💨 Waktu habis, ikan lolos!');
+        }
+      }, 100);
+    }
+
+    function bindReelControls() {
+      const wheel = document.getElementById('reel-wheel');
+      const arm = document.getElementById('reel-handle-arm');
+      const bar = document.getElementById('reel-progress-bar');
+      const pct = document.getElementById('reel-pct');
+      if (!wheel) return;
+
+      const getPointerAngle = (e) => {
+        const rect = wheel.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        return Math.atan2(e.clientY - cy, e.clientX - cx);
+      };
+
+      wheel.addEventListener('pointerdown', (e) => {
+        if (fishingPhase !== 'reeling') return;
+        e.preventDefault();
+        reelDragging = true;
+        reelLastAngle = getPointerAngle(e);
+        wheel.setPointerCapture?.(e.pointerId);
+      });
+
+      wheel.addEventListener('pointermove', (e) => {
+        if (!reelDragging || fishingPhase !== 'reeling') return;
+        const cur = getPointerAngle(e);
+        let delta = cur - reelLastAngle;
+        if (delta > Math.PI) delta -= Math.PI * 2;
+        if (delta < -Math.PI) delta += Math.PI * 2;
+        reelLastAngle = cur;
+
+        const degDelta = (delta * 180) / Math.PI;
+        reelAngle += degDelta;
+        if (arm) arm.style.transform = `rotate(${reelAngle}deg)`;
+
+        const spinPower = Math.abs(delta);
+        if (spinPower > 0.01 && spinPower < 1.2) {
+          reelProgress = Math.min(100, reelProgress + spinPower * 6.5);
+          if (bar) bar.style.width = `${reelProgress}%`;
+          if (pct) pct.textContent = `${Math.round(reelProgress)}%`;
+          if (Math.random() < 0.25) spawnRipple(50, 56);
+          if (reelProgress >= 100) {
+            reelDragging = false;
+            clearInterval(reelTimerInterval);
+            finishCatch();
+          }
+        }
+      });
+
+      const stopDrag = () => { reelDragging = false; reelLastAngle = null; };
+      wheel.addEventListener('pointerup', stopDrag);
+      wheel.addEventListener('pointercancel', stopDrag);
     }
 
     function resetFishingUI(msg) {
       fishingPhase = 'idle';
+      reelDragging = false;
+      clearInterval(reelTimerInterval);
       const btn = document.getElementById('btn-fish-action');
       const status = document.getElementById('pond-status');
       const rod = document.getElementById('fishing-rod-svg');
       const line = document.getElementById('fishing-line');
       const bobber = document.getElementById('fishing-bobber');
       const badge = document.getElementById('bite-badge');
-      if (btn) btn.textContent = '🎣 Lempar Kail';
+      const overlay = document.getElementById('reel-overlay');
+      if (btn) {
+        btn.textContent = '🎣 Lempar Kail';
+        btn.disabled = false;
+        btn.classList.remove('opacity-70');
+      }
       if (status) status.textContent = msg;
       if (rod) rod.className = 'rod-idle absolute -top-2 right-0 w-40 h-32 pointer-events-none z-20';
       if (line) line.setAttribute('opacity', '0');
       if (bobber) bobber.classList.add('hidden');
       if (badge) badge.classList.add('hidden');
+      if (overlay) overlay.classList.add('hidden');
     }
 
     function feedPondFish() {
@@ -2293,137 +2515,287 @@
     }
 
     let _fishSvgUid = 0;
+    // Pastikan nama file di bawah ini sama persis dengan file .jpeg di folder yang sama dengan index.html
+    // Jika ingin nama lebih pendek, ganti nama filenya menjadi ikan-fw1.jpeg, ikan-fw2.jpeg, ikan-sw1.jpeg, ikan-sw2.jpeg
+    const FISH_SPRITE_SHEETS = {
+      fw1: 'dreamina-2026-12-20-1369-flat vector aquatic animal icon set, cle.jpeg',
+      fw2: 'dreamina-2026-12-20-5406-flat vector aquatic animal icon set, sam.jpeg',
+      sw1: 'dreamina-2026-12-20-3475-flat vector aquatic animal icon set, sam.jpeg',
+      sw2: 'dreamina-2026-12-20-5662-flat vector aquatic animal icon set, sam.jpeg'
+    };
+
+    // Pemetaan koordinat crop (% background-position & background-size) tiap spesies
+    const FISH_SPRITE_MAP = {
+      // Sheet Air Tawar 1 (3 baris)
+      fw_mas:       { sheet: 'fw1', pos: '4% 8%',   size: '300%' },
+      fw_nila:      { sheet: 'fw1', pos: '50% 8%',  size: '300%' },
+      fw_lele:      { sheet: 'fw1', pos: '96% 8%',  size: '300%' },
+      fw_guppy:     { sheet: 'fw1', pos: '4% 50%',  size: '300%' },
+      fw_cupang:    { sheet: 'fw1', pos: '50% 50%', size: '300%' },
+      fw_gurame:    { sheet: 'fw1', pos: '96% 50%', size: '300%' },
+      fw_patin:     { sheet: 'fw1', pos: '50% 92%', size: '215%' },
+
+      // Sheet Air Tawar 2
+      fw_koi:       { sheet: 'fw2', pos: '4% 16%',  size: '360%' },
+      fw_buntal:    { sheet: 'fw2', pos: '36% 16%', size: '360%' },
+      fw_udang:     { sheet: 'fw2', pos: '68% 16%', size: '360%' },
+      fw_belut:     { sheet: 'fw2', pos: '96% 16%', size: '360%' },
+      fw_kura:      { sheet: 'fw2', pos: '4% 50%',  size: '360%' },
+      fw_arwana:    { sheet: 'fw2', pos: '80% 50%', size: '165%' },
+      fw_arapaima:  { sheet: 'fw2', pos: '12% 84%', size: '195%' },
+      fw_naga:      { sheet: 'fw2', pos: '90% 84%', size: '260%' },
+
+      // Sheet Air Laut 1
+      sw_nemo:      { sheet: 'sw1', pos: '14% 14%', size: '215%' },
+      sw_bintang:   { sheet: 'sw1', pos: '86% 14%', size: '215%' },
+      sw_kepiting:  { sheet: 'sw1', pos: '6% 78%',  size: '235%' },
+      sw_cumi:      { sheet: 'sw1', pos: '52% 82%', size: '245%' },
+      sw_kudalaut:  { sheet: 'sw1', pos: '94% 82%', size: '260%' },
+
+      // Sheet Air Laut 2
+      sw_ubur:      { sheet: 'sw2', pos: '6% 14%',  size: '430%' },
+      sw_pari:      { sheet: 'sw2', pos: '28% 14%', size: '430%' },
+      sw_gurita:    { sheet: 'sw2', pos: '50% 14%', size: '430%' },
+      sw_penyu:     { sheet: 'sw2', pos: '72% 14%', size: '430%' },
+      sw_marlin:    { sheet: 'sw2', pos: '96% 14%', size: '370%' },
+      sw_lumba:     { sheet: 'sw2', pos: '4% 48%',  size: '380%' },
+      sw_hiu:       { sheet: 'sw2', pos: '28% 48%', size: '430%' },
+      sw_orca:      { sheet: 'sw2', pos: '52% 48%', size: '370%' },
+      sw_megalodon: { sheet: 'sw2', pos: '92% 48%', size: '275%' },
+      sw_paus:      { sheet: 'sw2', pos: '24% 86%', size: '185%' }
+    };
+
     function createFishSVG(fish, size = 56) {
       const c1 = fish?.c1 || '#38bdf8';
       const c2 = fish?.c2 || '#0284c7';
       const id = fish?.id || 'generic';
-      const gid = `fg_${id}_${++_fishSvgUid}`;
+      const uid = ++_fishSvgUid;
+      const gid = `fg_${id}_${uid}`;
+      const bellyId = `fb_${id}_${uid}`;
+      const finId = `ff_${id}_${uid}`;
       const w = size;
       const h = Math.round(size * 0.65);
 
-      const wrap = (body) => `<svg viewBox="0 0 84 54" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">
+      const sp = FISH_SPRITE_MAP[id];
+      const wrap = (body) => `<svg viewBox="0 0 96 62" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet" style="display:block;overflow:visible;" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1">
+          <linearGradient id="${gid}" x1="0" y1="0" x2="0.15" y2="1">
             <stop offset="0%" stop-color="${c1}"/>
-            <stop offset="100%" stop-color="${c2}"/>
+            <stop offset="55%" stop-color="${c2}"/>
+            <stop offset="100%" stop-color="#0f172a" stop-opacity="0.88"/>
+          </linearGradient>
+          <linearGradient id="${bellyId}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85"/>
+            <stop offset="100%" stop-color="#e2e8f0" stop-opacity="0.15"/>
+          </linearGradient>
+          <linearGradient id="${finId}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${c1}" stop-opacity="0.88"/>
+            <stop offset="100%" stop-color="${c2}" stop-opacity="0.45"/>
           </linearGradient>
         </defs>
         ${body}
       </svg>`;
 
-      // Hiu, Orca & Megalodon
+      const renderWithSpriteFallback = (svgHtml) => {
+        if (sp && FISH_SPRITE_SHEETS[sp.sheet]) {
+          const src = encodeURI(FISH_SPRITE_SHEETS[sp.sheet]);
+          // Tampilkan sprite jika file .jpeg ada; jika gagal dimuat (seperti di Preview), otomatis tampilkan SVG bawaan
+          return `<span class="relative inline-flex items-center justify-center shrink-0" style="width:${w}px;height:${h}px;">
+            <span class="fish-svg-fallback inline-flex items-center justify-center">${svgHtml}</span>
+            <img src="${src}" alt="" class="hidden" onload="this.parentElement.querySelector('.fish-svg-fallback').style.display='none';this.nextElementSibling.style.display='inline-block';" onerror="this.remove();" />
+            <span class="fish-sprite-img" title="${fish?.name || ''}" style="display:none;width:${w}px;height:${h}px;background-image:url('${src}');background-repeat:no-repeat;background-position:${sp.pos};background-size:${sp.size};mix-blend-mode:multiply;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.2));"></span>
+          </span>`;
+        }
+        return svgHtml;
+      };
+
+      // Hiu, Orca & Megalodon (anatomi ramping, insang & sirip melengkung)
       if (id === 'sw_hiu' || id === 'sw_megalodon' || id === 'sw_orca') {
         const isOrca = id === 'sw_orca';
-        return wrap(`
-          <polygon points="16,27 2,12 8,27 2,42" fill="${c2}"/>
-          <path d="M36,16 L46,3 L50,18 Z" fill="${c2}"/>
-          <path d="M14,27 C24,14 58,12 78,27 C60,40 24,40 14,27 Z" fill="url(#${gid})"/>
-          <path d="M24,31 C40,38 60,36 74,28 C60,33 40,33 24,31 Z" fill="#ffffff" opacity="${isOrca ? 0.95 : 0.75}"/>
-          ${isOrca ? '<ellipse cx="58" cy="21" rx="6" ry="3" fill="#ffffff" transform="rotate(-12 58 21)"/>' : ''}
-          <circle cx="66" cy="24" r="2.6" fill="#ffffff"/>
-          <circle cx="66.8" cy="24" r="1.4" fill="#0f172a"/>
-          ${!isOrca ? '<path d="M62,31 L65,33 L68,31 L71,33" stroke="#ffffff" stroke-width="1.3" fill="none"/>' : ''}
-        `);
+        return renderWithSpriteFallback(wrap(`
+          <path d="M22,31 Q8,21 3,9 Q14,22 14,31 Q14,39 6,51 Q12,41 22,31 Z" fill="${c2}"/>
+          <path d="M40,21 Q47,6 55,4 Q51,14 57,22 Z" fill="${c2}"/>
+          <path d="M46,37 Q41,47 33,51 Q46,48 54,39 Z" fill="${c2}" opacity="0.92"/>
+          <path d="M16,31 C28,15 62,14 90,30 C82,36 74,40 60,42 C39,44 26,39 16,31 Z" fill="url(#${gid})"/>
+          <path d="M28,34 C44,42 66,41 85,32 C72,36 48,37 28,34 Z" fill="url(#${bellyId})" opacity="${isOrca ? 0.96 : 0.72}"/>
+          ${isOrca
+            ? '<ellipse cx="66" cy="23" rx="7" ry="3.2" fill="#ffffff" transform="rotate(-12 66 23)"/><ellipse cx="44" cy="24" rx="8" ry="3.5" fill="#94a3b8" opacity="0.45"/>'
+            : '<path d="M58,26 L56,34 M61,26 L59,34 M64,27 L62,34" stroke="#0f172a" stroke-width="1.3" opacity="0.45" stroke-linecap="round"/><path d="M72,35 L75,37 L78,35 L81,37" stroke="#f8fafc" stroke-width="1.3" fill="none"/>'
+          }
+          <path d="M28,24 C44,18 66,18 82,26" stroke="#ffffff" stroke-width="2" fill="none" opacity="0.26" stroke-linecap="round"/>
+          <circle cx="77" cy="27" r="2.9" fill="#0f172a"/>
+          <circle cx="77.9" cy="26.1" r="1" fill="#ffffff"/>
+        `));
       }
 
-      // Paus Biru
+      // Paus Biru (tubuh masif, lipatan perut & semburan air halus)
       if (id === 'sw_paus') {
-        return wrap(`
-          <path d="M14,28 Q2,18 4,14 Q10,22 18,24 Q10,28 4,36 Q2,32 14,28 Z" fill="${c2}"/>
-          <path d="M14,28 C20,10 62,8 78,26 C74,40 34,42 14,28 Z" fill="url(#${gid})"/>
-          <path d="M32,33 C48,39 66,37 74,28 C62,33 44,33 32,33 Z" fill="#e0f2fe"/>
-          <path d="M66,14 Q64,6 60,5 M69,14 Q71,6 75,5" stroke="#bae6fd" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-          <circle cx="66" cy="25" r="2.8" fill="#ffffff"/>
-          <circle cx="66.8" cy="25" r="1.5" fill="#0f172a"/>
-        `);
+        return renderWithSpriteFallback(wrap(`
+          <path d="M16,32 Q3,20 4,14 Q11,23 20,27 Q11,31 4,40 Q3,36 16,32 Z" fill="${c2}"/>
+          <path d="M15,32 C24,10 68,8 90,30 C84,45 42,49 15,32 Z" fill="url(#${gid})"/>
+          <path d="M34,37 C54,46 74,44 86,33 C72,39 50,40 34,37 Z" fill="url(#${bellyId})"/>
+          <path d="M44,39 L74,38 M48,42 L70,41" stroke="${c2}" stroke-width="1.2" opacity="0.35"/>
+          <path d="M75,16 Q72,7 66,5 M79,16 Q82,7 87,5" stroke="#e0f2fe" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.8"/>
+          <path d="M30,22 C48,14 68,14 82,24" stroke="#ffffff" stroke-width="2.5" fill="none" opacity="0.24" stroke-linecap="round"/>
+          <circle cx="76" cy="29" r="3" fill="#0f172a"/>
+          <circle cx="76.9" cy="28.1" r="1" fill="#ffffff"/>
+        `));
       }
 
-      // Gurita & Cumi-cumi
+      // Gurita & Cumi-cumi (tentakel berlekuk + bantalan hisap)
       if (id === 'sw_gurita' || id === 'sw_cumi') {
-        return wrap(`
-          <path d="M26,34 Q18,46 12,42 M34,36 Q30,50 24,48 M42,36 Q42,52 48,48 M50,36 Q56,50 62,46 M58,34 Q68,46 72,40" stroke="${c2}" stroke-width="4.5" fill="none" stroke-linecap="round"/>
-          <ellipse cx="42" cy="22" rx="${id === 'sw_cumi' ? 20 : 18}" ry="${id === 'sw_cumi' ? 14 : 16}" fill="url(#${gid})"/>
-          <circle cx="35" cy="24" r="3.4" fill="#ffffff"/><circle cx="35.6" cy="24" r="1.8" fill="#0f172a"/>
-          <circle cx="49" cy="24" r="3.4" fill="#ffffff"/><circle cx="49.6" cy="24" r="1.8" fill="#0f172a"/>
-        `);
+        return renderWithSpriteFallback(wrap(`
+          <path d="M26,36 Q16,52 9,46 M36,38 Q30,56 22,53 M48,38 Q48,58 55,54 M58,38 Q66,55 74,50 M68,35 Q79,48 85,41" stroke="${c2}" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <path d="M26,36 Q16,52 9,46 M36,38 Q30,56 22,53 M48,38 Q48,58 55,54 M58,38 Q66,55 74,50 M68,35 Q79,48 85,41" stroke="#fecdd3" stroke-width="1.8" stroke-dasharray="2 5" fill="none" opacity="0.65"/>
+          <ellipse cx="48" cy="25" rx="${id === 'sw_cumi' ? 24 : 21}" ry="${id === 'sw_cumi' ? 16 : 18}" fill="url(#${gid})"/>
+          <ellipse cx="42" cy="17" rx="9" ry="4.5" fill="#ffffff" opacity="0.25" transform="rotate(-14 42 17)"/>
+          <circle cx="40" cy="28" r="4" fill="#ffffff"/><circle cx="40.8" cy="28" r="2.2" fill="#0f172a"/><circle cx="41.6" cy="27.1" r="0.9" fill="#ffffff"/>
+          <circle cx="56" cy="28" r="4" fill="#ffffff"/><circle cx="56.8" cy="28" r="2.2" fill="#0f172a"/><circle cx="57.6" cy="27.1" r="0.9" fill="#ffffff"/>
+        `));
       }
 
-      // Ubur-ubur
+      // Ubur-ubur (kubah transparan bercahaya & tentakel lembut)
       if (id === 'sw_ubur') {
-        return wrap(`
-          <path d="M28,28 Q24,40 28,48 M36,28 Q34,42 38,50 M46,28 Q48,42 44,50 M54,28 Q58,40 54,48" stroke="${c1}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-          <path d="M22,28 C22,8 62,8 62,28 Z" fill="url(#${gid})" opacity="0.92"/>
-          <ellipse cx="42" cy="28" rx="20" ry="4" fill="${c2}" opacity="0.6"/>
-          <circle cx="34" cy="18" r="2.2" fill="#ffffff" opacity="0.6"/>
-          <circle cx="46" cy="15" r="3" fill="#ffffff" opacity="0.45"/>
-        `);
+        return renderWithSpriteFallback(wrap(`
+          <path d="M30,30 Q25,44 30,54 M40,30 Q37,46 42,57 M52,30 Q55,46 50,56 M64,30 Q68,44 63,53" stroke="${c1}" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.82"/>
+          <path d="M24,30 C24,8 72,8 72,30 Z" fill="url(#${gid})" opacity="0.9"/>
+          <ellipse cx="48" cy="30" rx="24" ry="4.8" fill="${c2}" opacity="0.65"/>
+          <path d="M32,20 C38,13 50,12 58,16" stroke="#ffffff" stroke-width="3" fill="none" opacity="0.38" stroke-linecap="round"/>
+          <circle cx="38" cy="22" r="2.4" fill="#ffffff" opacity="0.5"/>
+          <circle cx="54" cy="18" r="3" fill="#ffffff" opacity="0.38"/>
+        `));
       }
 
-      // Kura-kura & Penyu Laut
+      // Kura-kura & Penyu Laut (tempurung bermotif heksagonal)
       if (id === 'fw_kura' || id === 'sw_penyu') {
-        return wrap(`
-          <ellipse cx="28" cy="40" rx="8" ry="4" fill="${c2}" transform="rotate(-20 28 40)"/>
-          <ellipse cx="52" cy="40" rx="8" ry="4" fill="${c2}" transform="rotate(20 52 40)"/>
-          <ellipse cx="64" cy="26" rx="9" ry="7" fill="${c1}"/>
-          <circle cx="67" cy="24" r="2.3" fill="#ffffff"/><circle cx="67.8" cy="24" r="1.2" fill="#0f172a"/>
-          <path d="M18,32 C18,12 60,12 60,32 Z" fill="url(#${gid})" stroke="${c2}" stroke-width="2"/>
-          <path d="M30,17 L34,30 M46,17 L44,30 M24,25 L54,25" stroke="${c2}" stroke-width="1.6" opacity="0.55"/>
-        `);
+        return renderWithSpriteFallback(wrap(`
+          <ellipse cx="32" cy="46" rx="10" ry="5" fill="${c2}" transform="rotate(-18 32 46)"/>
+          <ellipse cx="60" cy="46" rx="10" ry="5" fill="${c2}" transform="rotate(18 60 46)"/>
+          <ellipse cx="74" cy="30" rx="11" ry="8" fill="${c1}"/>
+          <circle cx="77" cy="27" r="2.6" fill="#ffffff"/><circle cx="77.8" cy="27" r="1.4" fill="#0f172a"/><circle cx="78.3" cy="26.4" r="0.6" fill="#ffffff"/>
+          <path d="M18,36 C18,12 68,12 68,36 Z" fill="url(#${gid})" stroke="${c2}" stroke-width="2.2"/>
+          <path d="M34,17 L38,34 M52,17 L50,34 M26,27 L60,27" stroke="#ffffff" stroke-width="1.4" opacity="0.35"/>
+          <path d="M22,36 L64,36" stroke="#fde68a" stroke-width="3.2" stroke-linecap="round" opacity="0.7"/>
+        `));
       }
 
-      // Bintang Laut
+      // Bintang Laut (tekstur bintik lembut & bayangan 3D)
       if (id === 'sw_bintang') {
-        return wrap(`
-          <polygon points="42,5 50,20 67,22 54,34 58,50 42,41 26,50 30,34 17,22 34,20" fill="url(#${gid})" stroke="${c2}" stroke-width="2" stroke-linejoin="round"/>
-          <circle cx="38" cy="26" r="2" fill="#0f172a"/><circle cx="46" cy="26" r="2" fill="#0f172a"/>
-          <path d="M39,31 Q42,34 45,31" stroke="#0f172a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-        `);
+        return renderWithSpriteFallback(wrap(`
+          <polygon points="48,6 57,23 76,26 62,39 66,57 48,47 30,57 34,39 20,26 39,23" fill="url(#${gid})" stroke="${c2}" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="48" cy="20" r="1.8" fill="#ffffff" opacity="0.55"/>
+          <circle cx="34" cy="31" r="1.6" fill="#ffffff" opacity="0.55"/>
+          <circle cx="62" cy="31" r="1.6" fill="#ffffff" opacity="0.55"/>
+          <circle cx="48" cy="33" r="2.2" fill="#ffffff" opacity="0.45"/>
+          <circle cx="43" cy="29" r="2.1" fill="#0f172a"/><circle cx="53" cy="29" r="2.1" fill="#0f172a"/>
+          <path d="M44,35 Q48,38 52,35" stroke="#0f172a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        `));
       }
 
-      // Kepiting
+      // Kepiting (capit tebal, cangkang mengilap & kaki beruas)
       if (id === 'sw_kepiting') {
-        return wrap(`
-          <path d="M22,22 Q12,10 20,8 Q26,14 26,20" fill="${c1}" stroke="${c2}" stroke-width="1.8"/>
-          <path d="M62,22 Q72,10 64,8 Q58,14 58,20" fill="${c1}" stroke="${c2}" stroke-width="1.8"/>
-          <path d="M22,34 L12,40 M24,38 L16,46 M62,34 L72,40 M60,38 L68,46" stroke="${c2}" stroke-width="3" stroke-linecap="round"/>
-          <ellipse cx="42" cy="30" rx="20" ry="13" fill="url(#${gid})"/>
-          <circle cx="35" cy="21" r="3" fill="#ffffff"/><circle cx="35" cy="21" r="1.5" fill="#0f172a"/>
-          <circle cx="49" cy="21" r="3" fill="#ffffff"/><circle cx="49" cy="21" r="1.5" fill="#0f172a"/>
-        `);
+        return renderWithSpriteFallback(wrap(`
+          <path d="M25,24 Q12,10 22,8 Q29,14 29,22" fill="${c1}" stroke="${c2}" stroke-width="2"/>
+          <path d="M71,24 Q84,10 74,8 Q67,14 67,22" fill="${c1}" stroke="${c2}" stroke-width="2"/>
+          <path d="M25,38 L12,45 M28,43 L18,52 M71,38 L84,45 M68,43 L78,52" stroke="${c2}" stroke-width="3.2" stroke-linecap="round"/>
+          <ellipse cx="48" cy="34" rx="23" ry="15" fill="url(#${gid})"/>
+          <ellipse cx="42" cy="27" rx="10" ry="4" fill="#ffffff" opacity="0.26" transform="rotate(-8 42 27)"/>
+          <circle cx="40" cy="23" r="3.4" fill="#ffffff"/><circle cx="40" cy="23" r="1.8" fill="#0f172a"/>
+          <circle cx="56" cy="23" r="3.4" fill="#ffffff"/><circle cx="56" cy="23" r="1.8" fill="#0f172a"/>
+        `));
       }
 
-      // Ikan Pari
+      // Ikan Pari (sayap lembut & ekor panjang)
       if (id === 'sw_pari') {
-        return wrap(`
-          <path d="M22,28 Q8,30 2,26" stroke="${c2}" stroke-width="3" fill="none" stroke-linecap="round"/>
-          <polygon points="18,28 44,6 76,28 44,48" fill="url(#${gid})" stroke="${c2}" stroke-width="1.5" stroke-linejoin="round"/>
-          <circle cx="60" cy="24" r="2.6" fill="#ffffff"/><circle cx="61" cy="24" r="1.3" fill="#0f172a"/>
-          <circle cx="60" cy="32" r="2.6" fill="#ffffff"/><circle cx="61" cy="32" r="1.3" fill="#0f172a"/>
-        `);
+        return renderWithSpriteFallback(wrap(`
+          <path d="M24,31 Q10,33 2,29" stroke="${c2}" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+          <polygon points="18,31 48,7 86,31 48,55" fill="url(#${gid})" stroke="${c2}" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M32,31 C44,21 62,21 76,31" stroke="#ffffff" stroke-width="2" fill="none" opacity="0.28"/>
+          <circle cx="67" cy="26" r="2.8" fill="#ffffff"/><circle cx="68" cy="26" r="1.4" fill="#0f172a"/>
+          <circle cx="67" cy="36" r="2.8" fill="#ffffff"/><circle cx="68" cy="36" r="1.4" fill="#0f172a"/>
+        `));
       }
 
       // Naga Air & Belut
       if (id === 'fw_naga' || id === 'fw_belut') {
-        return wrap(`
-          <path d="M6,34 Q18,16 32,28 T58,26 T76,22" stroke="url(#${gid})" stroke-width="11" fill="none" stroke-linecap="round"/>
-          <path d="M6,34 Q18,16 32,28 T58,26" stroke="#fde047" stroke-width="2" fill="none" stroke-dasharray="4 4" opacity="${id === 'fw_naga' ? 0.9 : 0}"/>
-          <circle cx="72" cy="22" r="7" fill="${c1}"/>
-          <circle cx="74" cy="20" r="2.2" fill="#ffffff"/><circle cx="74.8" cy="20" r="1.2" fill="#0f172a"/>
-        `);
+        return renderWithSpriteFallback(wrap(`
+          <path d="M6,38 Q22,16 38,31 T66,29 T86,25" stroke="url(#${gid})" stroke-width="12" fill="none" stroke-linecap="round"/>
+          <path d="M6,38 Q22,16 38,31 T66,29" stroke="#fde047" stroke-width="2.2" fill="none" stroke-dasharray="4 4" opacity="${id === 'fw_naga' ? 0.92 : 0.15}"/>
+          <circle cx="82" cy="25" r="8" fill="${c1}"/>
+          <circle cx="84.5" cy="22.8" r="2.4" fill="#ffffff"/><circle cx="85.2" cy="22.8" r="1.3" fill="#0f172a"/>
+        `));
       }
 
-      // Bentuk default ikan umum (Mas, Nila, Lele, Koi, Cupang, Badut, dll.) dengan sirip & motif
-      return wrap(`
-        <polygon points="20,27 3,12 9,27 3,42" fill="${c2}"/>
-        <path d="M36,12 Q46,2 56,14" fill="${c1}" opacity="0.92"/>
-        <path d="M38,40 Q48,49 56,39" fill="${c2}" opacity="0.92"/>
-        <ellipse cx="46" cy="27" rx="26" ry="15" fill="url(#${gid})"/>
-        <path d="M38,14 Q42,27 38,40 M48,13 Q52,27 48,41" stroke="#ffffff" stroke-width="2.2" fill="none" opacity="${id === 'sw_nemo' || id === 'fw_koi' ? 0.85 : 0.2}"/>
-        <path d="M38,27 Q32,24 30,27 Q32,30 38,27 Z" fill="${c2}" opacity="0.75"/>
-        <circle cx="60" cy="23" r="3.6" fill="#ffffff"/>
-        <circle cx="61.2" cy="23" r="1.9" fill="#0f172a"/>
-        <path d="M70,29 Q66,32 63,30" stroke="#0f172a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-      `);
+      // Kuda Laut
+      if (id === 'sw_kudalaut') {
+        return renderWithSpriteFallback(wrap(`
+          <path d="M44,53 C30,53 30,41 40,39 C50,36 55,25 50,18 C45,10 60,6 64,15 C66,20 59,25 56,28 C54,32 61,44 46,53 Z" fill="url(#${gid})" stroke="${c2}" stroke-width="1.6"/>
+          <path d="M63,15 L74,17 L63,21 Z" fill="${c1}"/>
+          <path d="M42,26 L48,27 M41,33 L48,34 M40,40 L47,41" stroke="#ffffff" stroke-width="1.4" opacity="0.45"/>
+          <circle cx="58" cy="14" r="2.5" fill="#ffffff"/><circle cx="58.7" cy="14" r="1.2" fill="#0f172a"/>
+        `));
+      }
+
+      // Udang Hias
+      if (id === 'fw_udang') {
+        return renderWithSpriteFallback(wrap(`
+          <path d="M20,38 Q10,32 8,41 Q15,46 22,42 Z" fill="${c2}"/>
+          <path d="M22,40 C32,19 62,19 76,31 C66,41 38,43 22,40 Z" fill="url(#${gid})"/>
+          <path d="M36,26 L34,40 M48,24 L46,40 M60,26 L58,39" stroke="#ffffff" stroke-width="1.6" opacity="0.65"/>
+          <path d="M74,29 Q86,22 93,24 M74,31 Q86,34 90,41" stroke="${c2}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <circle cx="69" cy="28" r="2.5" fill="#ffffff"/><circle cx="69.7" cy="28" r="1.3" fill="#0f172a"/>
+        `));
+      }
+
+      // Buntal
+      if (id === 'fw_buntal') {
+        return renderWithSpriteFallback(wrap(`
+          <path d="M24,31 Q10,20 14,31 Q10,42 24,31 Z" fill="${c2}"/>
+          <circle cx="52" cy="31" r="20" fill="url(#${gid})" stroke="${c2}" stroke-width="1.6"/>
+          <path d="M52,11 L54,5 M38,15 L34,10 M66,15 L70,10 M32,31 L26,31 M72,31 L78,31 M38,47 L34,52 M66,47 L70,52" stroke="${c2}" stroke-width="2.2" stroke-linecap="round"/>
+          <ellipse cx="47" cy="22" rx="9" ry="4" fill="#ffffff" opacity="0.28" transform="rotate(-14 47 22)"/>
+          <circle cx="62" cy="27" r="3.6" fill="#ffffff"/><circle cx="63" cy="27" r="1.9" fill="#0f172a"/><circle cx="63.7" cy="26.2" r="0.8" fill="#ffffff"/>
+        `));
+      }
+
+      // Ikan Marlin
+      if (id === 'sw_marlin') {
+        return renderWithSpriteFallback(wrap(`
+          <path d="M20,31 Q8,14 4,10 Q12,24 12,31 Q12,38 4,52 Q8,48 20,31 Z" fill="${c2}"/>
+          <path d="M32,19 Q48,4 58,20 Z" fill="url(#${finId})"/>
+          <path d="M18,31 C32,17 62,17 78,29 L95,30 L78,33 C62,44 32,44 18,31 Z" fill="url(#${gid})"/>
+          <path d="M30,35 C46,42 62,40 74,32" stroke="url(#${bellyId})" stroke-width="3.6" fill="none"/>
+          <circle cx="68" cy="28" r="2.8" fill="#ffffff"/><circle cx="68.8" cy="28" r="1.4" fill="#0f172a"/>
+        `));
+      }
+
+      // Lumba-lumba
+      if (id === 'sw_lumba') {
+        return renderWithSpriteFallback(wrap(`
+          <path d="M18,32 Q6,18 3,16 Q10,26 10,32 Q10,38 3,48 Q6,46 18,32 Z" fill="${c2}"/>
+          <path d="M42,18 Q50,6 54,20" fill="${c2}"/>
+          <path d="M16,32 C28,13 64,13 82,29 C90,32 92,35 82,37 C64,46 28,44 16,32 Z" fill="url(#${gid})"/>
+          <path d="M30,36 C48,43 66,42 80,34" stroke="url(#${bellyId})" stroke-width="4" fill="none"/>
+          <circle cx="71" cy="28" r="2.7" fill="#ffffff"/><circle cx="71.8" cy="28" r="1.4" fill="#0f172a"/>
+        `));
+      }
+
+      // Bentuk default ikan umum (realistis: sirip bergaris, insang, kilau punggung & pola sisik)
+      return renderWithSpriteFallback(wrap(`
+        <path d="M22,31 Q8,14 3,11 Q12,24 12,31 Q12,38 3,51 Q8,48 22,31 Z" fill="url(#${finId})"/>
+        <path d="M38,14 Q50,2 64,16" fill="url(#${finId})"/>
+        <path d="M40,46 Q52,57 62,45" fill="url(#${finId})"/>
+        <ellipse cx="52" cy="31" rx="30" ry="17.5" fill="url(#${gid})"/>
+        <ellipse cx="50" cy="38" rx="22" ry="8" fill="url(#${bellyId})"/>
+        <path d="M32,21 C46,14 64,15 76,24" stroke="#ffffff" stroke-width="2.4" fill="none" opacity="0.28" stroke-linecap="round"/>
+        <path d="M42,17 Q46,31 42,45 M54,15 Q58,31 54,47" stroke="#ffffff" stroke-width="2.2" fill="none" opacity="${id === 'sw_nemo' || id === 'fw_koi' ? 0.85 : 0.16}"/>
+        <path d="M62,23 Q59,31 62,39" stroke="#0f172a" stroke-width="1.4" fill="none" opacity="0.32" stroke-linecap="round"/>
+        <path d="M44,31 Q37,27 33,31 Q37,35 44,31 Z" fill="url(#${finId})"/>
+        <circle cx="68" cy="27" r="4" fill="#ffffff"/>
+        <circle cx="69.2" cy="27" r="2.2" fill="#0f172a"/>
+        <circle cx="70" cy="26" r="0.9" fill="#ffffff"/>
+        <path d="M80,33 Q76,36 72,34" stroke="#0f172a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      `));
     }
 
     function getPondHunger() {
@@ -2719,6 +3091,18 @@
       if (!state.caughtSpecies.includes(caught.id)) state.caughtSpecies.push(caught.id);
       if (state.caughtSpecies.length === 1) state.pondLastFed = Date.now();
 
+      // Hitung ukuran (cm) & berat (kg) acak sesuai kelangkaan ikan
+      const sizeRange = caught.rarity === 'Legendaris' ? [120, 320]
+        : caught.rarity === 'Epik' ? [55, 130]
+        : caught.rarity === 'Langka' ? [25, 60]
+        : [10, 30];
+      const weightRange = caught.rarity === 'Legendaris' ? [18.0, 120.0]
+        : caught.rarity === 'Epik' ? [4.0, 22.0]
+        : caught.rarity === 'Langka' ? [1.2, 5.5]
+        : [0.2, 1.8];
+      const fishSizeCm = (sizeRange[0] + Math.random() * (sizeRange[1] - sizeRange[0])).toFixed(1);
+      const fishWeightKg = (weightRange[0] + Math.random() * (weightRange[1] - weightRange[0])).toFixed(2);
+
       // Hanya hadiah Gacha acak (Energi / Koin / Item Merge) — tanpa koin & energi dasar ikan
       const gachaRoll = Math.random();
       let gachaText = '';
@@ -2771,7 +3155,7 @@
         badgeClass: badgeStyle,
         visualHtml: createFishSVG(caught, 118),
         title: caught.name,
-        desc: 'Ikan baru masuk ke koleksimu & berenang di Aquarium!',
+        desc: `📏 ${fishSizeCm} cm • ⚖️ ${fishWeightKg} kg`,
         rewards: [gachaText]
       });
     }
@@ -3151,7 +3535,8 @@
       e.preventDefault();
       dragging = { fromIndex: index, startX: e.clientX, startY: e.clientY, moved: false };
       tileEl.setPointerCapture?.(e.pointerId);
-      const info = getItemInfo(state.board[index].chain, state.board[index].level);
+      const item = state.board[index];
+      const info = getItemInfo(item.chain, item.level, item.area ?? state.areaUnlocked);
       ghostEl.innerHTML = getItemVisual(info, 'text-4xl');
       ghostEl.style.left = `${e.clientX}px`;
       ghostEl.style.top = `${e.clientY}px`;
@@ -3181,11 +3566,10 @@
         const cellBelow = document.elementFromPoint(e.clientX, e.clientY)?.closest('.board-cell');
         if (cellBelow) attemptMoveOrMerge(fromIndex, parseInt(cellBelow.dataset.cell, 10));
       } else {
-        // 4. Double-tap item yang sudah sesuai pesanan untuk langsung mengirim
         const now = Date.now();
-        const tappedItem = state.board[fromIndex];
-        if (lastTap.idx === fromIndex && (now - lastTap.time) < 350 && tappedItem && tappedItem.type !== 'gen' && tappedItem.chain !== 'coin') {
-          const matchingOrder = state.orders.find(o => o.chain === tappedItem.chain && o.level === tappedItem.level);
+        const item = state.board[fromIndex];
+        if (lastTap.idx === fromIndex && now - lastTap.time < 320 && item && item.type !== 'gen' && item.chain !== 'coin') {
+          const matchingOrder = state.orders.find(o => o.chain === item.chain && o.level === item.level);
           if (matchingOrder) {
             const orderCards = document.querySelectorAll('#orders-container .order-card');
             const orderIdx = state.orders.indexOf(matchingOrder);
@@ -3216,6 +3600,9 @@
       const el = document.getElementById(id);
       if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
       if (id === 'modal-minigames') {
+        clearTimeout(biteTimeout);
+        clearTimeout(missTimeout);
+        resetFishingUI('Siap melempar kail...');
         stopSlashGame();
         startBgm('stage');
       }
@@ -3320,6 +3707,12 @@
       localStorage.removeItem(SAVE_KEY);
       state = createDefaultState();
       selectedIndex = null;
+      energyRegenLeft = ENERGY_REGEN_SEC;
+      slashBest = 0;
+      clearTimeout(biteTimeout);
+      clearTimeout(missTimeout);
+      resetFishingUI('Siap melempar kail...');
+      stopSlashGame();
       ensureOrders();
       renderHeader(); renderBoard(); renderOrders(); renderSelectionBar();
       closeModal('modal-reset'); closeModal('modal-upgrade');
@@ -3346,11 +3739,19 @@
       if (state?.soundOn) { ensureAudioCtx(); if (!bgmTimer) startBgm(); }
     }, { passive: true });
 
+    window.addEventListener('resize', () => {
+      const slashPanel = document.getElementById('panel-slash');
+      if (slashPanel && !slashPanel.classList.contains('hidden')) {
+        resizeSlashCanvas();
+      }
+    });
+
     window.addEventListener('load', () => {
       state = loadState();
       slashBest = state.slashBest || 0;
       updateSlashHUD();
       bindSlashControls();
+      bindReelControls();
       ensureOrders();
       renderHeader();
       renderBoard();
